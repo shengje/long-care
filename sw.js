@@ -4,7 +4,7 @@
 // - 同源靜態檔 stale-while-revalidate
 // - CDN 資源（Tailwind/Chart.js/Lucide/QR/字體）cache-first，離線也能完整顯示
 // - Apps Script API 與所有非 GET 請求一律不攔截、不快取（照護資料不進快取）
-const CACHE_VERSION = 'long-care-v2';
+const CACHE_VERSION = 'long-care-v1.0.0';
 const APP_SHELL = [
   './',
   './index.html',
