@@ -372,6 +372,15 @@
         </div>
       </div>
 
+      <!-- Notes summary -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 card-shadow">
+        <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+          <i data-lucide="notebook-pen" class="w-4 h-4 text-teal-700"></i>
+          <span data-i18n="notesSummaryTitle">當日備註總結</span>
+        </h3>
+        <div id="dashNotesList" class="space-y-2"></div>
+      </div>
+
       <!-- Charts -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 card-shadow">
@@ -715,6 +724,8 @@
         toastUpdateReady: '新版已下載，重新整理後生效',
         btnManualSetup: '手動設定',
         calcTitle: '小計算機',
+        notesSummaryTitle: '當日備註總結',
+        notesSummaryEmpty: '這天沒有備註紀錄。',
         btnCalcApply: '帶入數量',
         toastNoSecret: '請先設定共用密鑰',
         btnSyncPending: '同步未上傳資料',
@@ -811,7 +822,7 @@
           { key: 'vomit', label: '嘔吐' },
           { key: 'drain', label: '引流' }
         ],
-        quickNotes: ['精神很好', '已服藥', '飯後測量', '稍微咳嗽', '剛起床']
+        quickNotes: ['精神很好', '已服藥', '飯後測量', '稍微咳嗽', '剛起床', '食慾不好', '腳痛', '胃脹氣']
       },
       en: {
         appTitle: 'ElderCare Log',
@@ -901,6 +912,8 @@
         toastUpdateReady: 'A new version is ready. Refresh to apply it.',
         btnManualSetup: 'Manual setup',
         calcTitle: 'Calculator',
+        notesSummaryTitle: 'Notes for the day',
+        notesSummaryEmpty: 'No notes recorded for this day.',
         btnCalcApply: 'Use this amount',
         toastNoSecret: 'Please set the shared secret first',
         btnSyncPending: 'Sync Pending',
@@ -997,7 +1010,7 @@
           { key: 'vomit', label: 'Vomit' },
           { key: 'drain', label: 'Drain' }
         ],
-        quickNotes: ['Feeling good', 'Meds taken', 'After meal', 'Mild cough', 'Just woke up']
+        quickNotes: ['Feeling good', 'Meds taken', 'After meal', 'Mild cough', 'Just woke up', 'Poor appetite', 'Foot pain', 'Bloating']
       },
       id: {
         appTitle: 'Catatan Perawatan',
@@ -1087,6 +1100,8 @@
         toastUpdateReady: 'Versi baru siap. Muat ulang untuk menerapkannya.',
         btnManualSetup: 'Pengaturan manual',
         calcTitle: 'Kalkulator',
+        notesSummaryTitle: 'Catatan hari ini',
+        notesSummaryEmpty: 'Tidak ada catatan untuk hari ini.',
         btnCalcApply: 'Gunakan jumlah ini',
         toastNoSecret: 'Silakan isi kunci bersama dulu',
         btnSyncPending: 'Sinkron Data Lokal',
@@ -1183,7 +1198,7 @@
           { key: 'vomit', label: 'Muntah' },
           { key: 'drain', label: 'Drainase' }
         ],
-        quickNotes: ['Kondisi baik', 'Sudah minum obat', 'Setelah makan', 'Batuk ringan', 'Baru bangun']
+        quickNotes: ['Kondisi baik', 'Sudah minum obat', 'Setelah makan', 'Batuk ringan', 'Baru bangun', 'Nafsu makan kurang', 'Sakit kaki', 'Perut kembung']
       }
     };
 
@@ -2063,6 +2078,20 @@
       document.getElementById('kpiIntakeCount').textContent = `${inRecs.length} ${t('recordsUnit')}`;
       document.getElementById('kpiOutputVal').textContent = outputSum.toLocaleString();
       document.getElementById('kpiOutputCount').textContent = `${outRecs.length} ${t('recordsUnit')}`;
+
+
+      // 當日備註總結：所選日期所有有備註的紀錄，依時間排序
+      const noteRecs = dayRecs.filter(r => (r.notes || '').trim())
+        .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const typeLabel = { intake: t('typeIntake'), output: t('typeOutput'), bp: t('typeBP'), spo2: t('typeSpO2') };
+      document.getElementById('dashNotesList').innerHTML = noteRecs.length
+        ? noteRecs.map(r => `
+          <div class="flex items-start gap-2.5 text-sm">
+            <span class="tabular-nums font-semibold text-slate-500 shrink-0">${escapeHtml(r.time || '')}</span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-semibold shrink-0">${escapeHtml(typeLabel[r.type] || r.type || '')}</span>
+            <span class="text-slate-800">${escapeHtml(r.notes)}${r.caregiver ? ` <span class="text-slate-400 text-xs">· ${escapeHtml(r.caregiver)}</span>` : ''}</span>
+          </div>`).join('')
+        : `<p class="text-sm text-slate-400">${escapeHtml(t('notesSummaryEmpty'))}</p>`;
 
       const balEl = document.getElementById('kpiBalanceVal');
       balEl.textContent = `${balance > 0 ? '+' : ''}${balance.toLocaleString()} g`;
