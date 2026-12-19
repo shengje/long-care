@@ -4,12 +4,15 @@
 // - 同源靜態檔 stale-while-revalidate
 // - CDN 資源（Tailwind/Chart.js/Lucide/QR/字體）cache-first，離線也能完整顯示
 // - Apps Script API 與所有非 GET 請求一律不攔截、不快取（照護資料不進快取）
-const CACHE_VERSION = 'long-care-v1';
+const CACHE_VERSION = 'long-care-v2';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon.svg'
+  './icons/icon.svg',
+  './icons/icon-180.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 const CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -23,7 +26,7 @@ const CDN_HOSTS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => Promise.all(APP_SHELL.map((u) => cache.add(u).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });

@@ -2719,8 +2719,24 @@
       if (storageRecovered) showToast(t('toastStorageRecovered'), 'warn');
       const setupHandled = handleSetupHash();
       if (!setupHandled && state.sheetUrl && state.sheetSecret && !state.sampleMode) {
-        pullFromSheet();
+        // 開啟時先送出離線待同步，再讀取最新紀錄。
+        if (pendingCount() && navigator.onLine) {
+          syncPendingInternal().then(() => { updateSyncStatusUI(); pullFromSheet(); }).catch(() => pullFromSheet());
+        } else {
+          pullFromSheet();
+        }
       }
+      // 網路恢復時自動同步待同步紀錄，不用等下一筆。
+      window.addEventListener('online', async () => {
+        if (!state.sheetUrl || !state.sheetSecret || state.sampleMode || syncBusy) return;
+        if (!pendingCount()) return;
+        setSyncBusy(true);
+        try {
+          const result = await syncPendingInternal();
+          updateSyncStatusUI();
+          if (result.confirmed >= result.total) showToast(t('toastSyncedN').replace('{n}', result.confirmed));
+        } catch (err) { /* 保持待同步，下次再試 */ } finally { setSyncBusy(false); }
+      });
     }
 
     document.addEventListener('DOMContentLoaded', init);
