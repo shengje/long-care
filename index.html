@@ -17,6 +17,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <style>
     body {
       font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -68,7 +69,7 @@
               <span id="syncLabel">本機模式</span>
             </button>
           </div>
-          <p id="hdrElder" class="text-xs text-slate-500 truncate">長輩：王阿嬤</p>
+          <p id="hdrElder" class="text-xs text-slate-500 truncate">長輩：黃阿嬤</p>
         </div>
       </div>
 
@@ -97,7 +98,7 @@
         </button>
         <button type="button" role="tab" aria-selected="false" aria-controls="tab-settings" data-tab="settings" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ml-auto">
           <i data-lucide="settings" class="w-4 h-4"></i>
-          <span data-i18n="navSettings">試算表設定</span>
+          <span data-i18n="navSettings">設定</span>
         </button>
       </div>
     </nav>
@@ -467,25 +468,34 @@
           </button>
         </div>
 
-        <!-- 3-step Setup Instructions -->
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
-          <h3 class="text-sm font-bold text-slate-800" data-i18n="guideTitle">3 步驟完成 Google Sheet 連接</h3>
-          <ol class="list-decimal list-inside text-xs sm:text-sm text-slate-600 space-y-1.5">
-            <li data-i18n="guideStep1">開啟您的 Google 試算表 → 點選上方選單「擴充功能」→「Apps Script」。</li>
-            <li data-i18n="guideStep2">將下方程式碼完整貼入取代原本內容，把 SHARED_SECRET 改成家人共用密鑰，按下儲存（Ctrl+S）。</li>
-            <li data-i18n="guideStep3">點選右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」，執行身分選「我」，誰可以存取選「所有人」，完成後複製網址貼到上方。</li>
-          </ol>
-          <div class="pt-2">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-mono font-semibold text-slate-500">Code.gs</span>
-              <button type="button" id="copyGasBtn" class="px-3.5 py-2.5 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1 transition">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                <span data-i18n="btnCopyCode">複製程式碼</span>
-              </button>
+        <!-- QR device setup -->
+        <div class="rounded-2xl bg-emerald-50/60 border border-emerald-100 p-4 space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="qr-code" class="w-4 h-4 text-emerald-700"></i>
+              <span data-i18n="qrSetupTitle">用 QR code 設定其他裝置</span>
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1" data-i18n="qrSetupDesc">這台裝置已設定好後，顯示 QR code，讓家人手機相機掃描，就能自動填入網址與密鑰，不用手動輸入。</p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" id="toggleSetupQrBtn" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center gap-1.5 transition">
+              <i data-lucide="qr-code" class="w-4 h-4"></i>
+              <span id="toggleSetupQrLabel" data-i18n="btnShowSetupQr">顯示設定 QR code</span>
+            </button>
+            <button type="button" id="copySetupLinkBtn" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-800 border border-slate-200 text-sm font-semibold inline-flex items-center gap-1.5 transition">
+              <i data-lucide="link" class="w-4 h-4"></i>
+              <span data-i18n="btnCopySetupLink">複製設定連結</span>
+            </button>
+          </div>
+          <div id="setupQrWrap" class="hidden">
+            <div class="flex flex-col items-center gap-3">
+              <canvas id="setupQrCanvas" class="rounded-xl border border-slate-200 bg-white max-w-full h-auto" role="img" aria-label="QR code"></canvas>
+              <p id="setupQrFallback" class="hidden text-xs sm:text-sm text-amber-700" data-i18n="qrSetupFallback">QR code 產生失敗，請改用「複製設定連結」傳給家人裝置開啟。</p>
+              <p class="text-xs sm:text-sm font-semibold text-amber-700 text-center" data-i18n="qrSetupWarning">⚠️ 這個 QR code／連結包含試算表網址與共用密鑰，等同鑰匙。只當面給家人或照護者掃描，不要截圖、不要傳到網路上。</p>
             </div>
-            <pre id="gasCodeBlock" class="bg-slate-900 text-slate-100 text-[11px] leading-relaxed p-3.5 rounded-xl overflow-x-auto max-h-60 font-mono"></pre>
           </div>
         </div>
+
       </div>
 
       <!-- JSON Backup -->
@@ -553,198 +563,6 @@
   </div>
 
   <script>
-    // =====================================================
-    // Google Apps Script Template (Code.gs)
-    // =====================================================
-    const GAS_CODE = `const SHEET_NAME = 'Records';
-// TODO: 把下面改成家人共用的密鑰（至少 16 字元），並在網站設定頁輸入同一組。
-// 未修改前所有讀寫都會被拒絕（fail closed）。不要把真密鑰提交到公開 repo。
-const SHARED_SECRET = 'CHANGE_ME_TO_A_LONG_RANDOM_SECRET';
-
-function isAuthorized(secret) {
-  return SHARED_SECRET !== 'CHANGE_ME_TO_A_LONG_RANDOM_SECRET'
-    && typeof secret === 'string' && secret.length > 0
-    && secret === SHARED_SECRET;
-}
-function unauthorized() {
-  return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'unauthorized' }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-function jsonOut(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-const HEADERS = [
-  'ID', 'Timestamp', 'Date', 'Time', 'Type',
-  'Intake_mL', 'Intake_Category', 'Output_mL', 'Output_Category',
-  'BP_Sys', 'BP_Dia', 'Pulse', 'SpO2', 'Temp',
-  'Caregiver', 'Notes', 'Language', 'UpdatedAt'
-];
-const RECORD_TYPES = ['intake', 'output', 'bp', 'spo2'];
-
-function getOrCreateSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(SHEET_NAME);
-  if (!sheet) {
-    sheet = ss.getSheets()[0];
-    sheet.setName(SHEET_NAME);
-  }
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(HEADERS);
-  } else if (sheet.getLastColumn() < HEADERS.length) {
-    // 舊版 17 欄試算表：補上 UpdatedAt 欄位標題，不動既有資料。
-    sheet.getRange(1, HEADERS.length).setValue('UpdatedAt');
-  }
-  return sheet;
-}
-
-function numIn(v, min, max, required) {
-  if (v === null || v === undefined || v === '') return !required;
-  const n = Number(v);
-  return isFinite(n) && n >= min && n <= max;
-}
-function isValidRecord(r) {
-  if (!r || typeof r !== 'object') return false;
-  if (typeof r.id !== 'string' || !r.id.trim() || r.id.length > 128) return false;
-  if (RECORD_TYPES.indexOf(r.type) === -1) return false;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date || ''))) return false;
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.time || ''))) return false;
-  if (r.type === 'intake') return numIn(r.intakeMl, 0.01, 3000, true);
-  if (r.type === 'output') return numIn(r.outputMl, 0.01, 3000, true);
-  if (r.type === 'bp') return numIn(r.sys, 50, 260, true) && numIn(r.dia, 30, 160, true) && numIn(r.pulse, 30, 200, false);
-  if (r.type === 'spo2') return numIn(r.spo2, 50, 100, true) && numIn(r.temp, 34, 42, false);
-  return false;
-}
-function recordToRow(r, existingUpdatedAt) {
-  return [
-    r.id, r.timestamp || new Date().toISOString(),
-    r.date || '', r.time || '', r.type || '',
-    r.intakeMl ?? '', r.intakeCat || '',
-    r.outputMl ?? '', r.outputCat || '',
-    r.sys ?? '', r.dia ?? '', r.pulse ?? '',
-    r.spo2 ?? '', r.temp ?? '',
-    r.caregiver || '', r.notes || '', r.lang || '',
-    r.updatedAt || existingUpdatedAt || ''
-  ];
-}
-
-function doPost(e) {
-  let body;
-  try {
-    body = JSON.parse(e.postData.contents);
-  } catch (err) {
-    return jsonOut({ ok: false, error: 'bad json' });
-  }
-  if (!isAuthorized(body.secret)) return unauthorized();
-  const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try {
-    const sheet = getOrCreateSheet();
-    const rows = Array.isArray(body.records) ? body.records : (body.id ? [body] : []);
-    const deleteIds = Array.isArray(body.deleteIds) ? body.deleteIds.filter(id => typeof id === 'string' && id) : [];
-    let added = 0, updated = 0, deleted = 0, rejected = 0, skippedStale = 0;
-
-    const lastRow = sheet.getLastRow();
-    const idValues = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 1).getValues() : [];
-    const updatedValues = lastRow > 1 ? sheet.getRange(2, HEADERS.length, lastRow - 1, 1).getValues() : [];
-    const rowsById = {};
-    idValues.forEach((v, i) => {
-      const id = String(v[0] || '');
-      if (id) {
-        if (!rowsById[id]) rowsById[id] = [];
-        rowsById[id].push(i + 2);
-      }
-    });
-    const deleteRowSet = {};
-
-    rows.forEach(r => {
-      if (!isValidRecord(r)) { rejected++; return; }
-      const existingRows = rowsById[r.id] || [];
-      if (existingRows.length) {
-        // 同一 id 若已有重複列（例如舊版部署期間編輯造成），保留 updatedAt
-        // 最新的一列為主列，其餘重複列一併清除。
-        let canonicalRow = existingRows[0];
-        let existingUpdatedAt = String(updatedValues[canonicalRow - 2][0] || '');
-        existingRows.forEach(row => {
-          const u = String(updatedValues[row - 2][0] || '');
-          if (u > existingUpdatedAt) { canonicalRow = row; existingUpdatedAt = u; }
-        });
-        existingRows.forEach(row => {
-          if (row !== canonicalRow) deleteRowSet[row] = true;
-        });
-        if (r.updatedAt && existingUpdatedAt && String(r.updatedAt) < existingUpdatedAt) {
-          skippedStale++;
-          return;
-        }
-        sheet.getRange(canonicalRow, 1, 1, HEADERS.length)
-          .setValues([recordToRow(r, existingUpdatedAt)]);
-        updated++;
-      } else {
-        sheet.appendRow(recordToRow(r, ''));
-        rowsById[r.id] = [sheet.getLastRow()];
-        added++;
-      }
-    });
-
-    deleteIds.forEach(id => {
-      (rowsById[id] || []).forEach(row => { deleteRowSet[row] = true; });
-    });
-    Object.keys(deleteRowSet).map(Number).sort((a, b) => b - a).forEach(row => {
-      sheet.deleteRow(row);
-      deleted++;
-    });
-
-    return jsonOut({ ok: true, added: added, updated: updated, deleted: deleted, rejected: rejected, skippedStale: skippedStale });
-  } catch (err) {
-    return jsonOut({ ok: false, error: err.message });
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function doGet(e) {
-  try {
-    if (!isAuthorized(e && e.parameter && e.parameter.secret)) return unauthorized();
-    const sheet = getOrCreateSheet();
-    const values = sheet.getDataRange().getValues();
-    if (values.length <= 1) {
-      return jsonOut({ ok: true, records: [] });
-    }
-    const data = values.slice(1).map(row => ({
-      id: String(row[0] || ''),
-      timestamp: String(row[1] || ''),
-      date: formatDateCell(row[2]),
-      time: formatTimeCell(row[3]),
-      type: String(row[4] || ''),
-      intakeMl: row[5] === '' ? null : Number(row[5]),
-      intakeCat: String(row[6] || ''),
-      outputMl: row[7] === '' ? null : Number(row[7]),
-      outputCat: String(row[8] || ''),
-      sys: row[9] === '' ? null : Number(row[9]),
-      dia: row[10] === '' ? null : Number(row[10]),
-      pulse: row[11] === '' || row[11] === undefined ? null : Number(row[11]),
-      spo2: row[12] === '' ? null : Number(row[12]),
-      temp: row[13] === '' || row[13] === undefined ? null : Number(row[13]),
-      caregiver: String(row[14] || ''),
-      notes: String(row[15] || ''),
-      lang: String(row[16] || ''),
-      updatedAt: row[17] instanceof Date ? row[17].toISOString() : String(row[17] || ''),
-      synced: true
-    })).filter(r => r.id && r.type);
-    return jsonOut({ ok: true, records: data });
-  } catch (err) {
-    return jsonOut({ ok: false, error: err.message });
-  }
-}
-
-function formatDateCell(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  return String(v || '');
-}
-function formatTimeCell(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'HH:mm');
-  return String(v || '');
-}`;
 
     // =====================================================
     // Translations (Traditional Chinese / English / Indonesian)
@@ -759,7 +577,7 @@ function formatTimeCell(v) {
         navLog: '快速記錄',
         navDashboard: '今日總覽',
         navHistory: '記錄明細',
-        navSettings: '試算表設定',
+        navSettings: '設定',
         navLogShort: '記錄',
         navDashShort: '總覽',
         navHistShort: '明細',
@@ -816,14 +634,22 @@ function formatTimeCell(v) {
         btnSaveUrl: '儲存連接設定',
         labelSheetSecret: '共用密鑰（家人共用）',
         sheetSecretWarning: '網址與密鑰等同鑰匙，請勿傳給不相關的人；每台裝置首次使用時手動輸入，只存在該裝置。',
+        qrSetupTitle: '用 QR code 設定其他裝置',
+        qrSetupDesc: '這台裝置已設定好後，顯示 QR code，讓家人手機相機掃描，就能自動填入網址與密鑰，不用手動輸入。',
+        btnShowSetupQr: '顯示設定 QR code',
+        btnHideSetupQr: '隱藏 QR code',
+        btnCopySetupLink: '複製設定連結',
+        qrSetupWarning: '⚠️ 這個 QR code／連結包含試算表網址與共用密鑰，等同鑰匙。只當面給家人或照護者掃描，不要截圖、不要傳到網路上。',
+        qrSetupFallback: 'QR code 產生失敗，請改用「複製設定連結」傳給家人裝置開啟。',
+        toastSetupLinkCopied: '已複製設定連結（內含密鑰，請小心傳送）',
+        setupImportTitle: '套用掃描到的連接設定？',
+        setupImportBody: '這會把試算表網址與共用密鑰儲存在這台裝置，並從試算表讀取紀錄。',
+        setupImportReplaceBody: '這台裝置已經有連接設定，套用後會取代現有的網址與密鑰，並從新的試算表讀取紀錄。',
+        toastSetupInvalid: '這個設定連結無效，沒有變更任何設定',
+        toastSetupSaved: '連接設定已儲存',
         toastNoSecret: '請先設定共用密鑰',
         btnSyncPending: '同步未上傳資料',
         btnPullSheet: '從試算表讀取',
-        guideTitle: '3 步驟完成 Google Sheet 連接',
-        guideStep1: '開啟您的 Google 試算表 → 點選上方選單「擴充功能」→「Apps Script」。',
-        guideStep2: '將下方程式碼完整貼入取代原本內容，把 SHARED_SECRET 改成家人共用密鑰，按下儲存（Ctrl+S）。',
-        guideStep3: '點選右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」，執行身分選「我」，誰可以存取選「所有人」，完成後複製網址貼到上方。',
-        btnCopyCode: '複製程式碼',
         dataMgmtTitle: '示範資料管理',
         dataMgmtDesc: '可重新載入 3 日範例資料，或清空本機紀錄重新開始。',
         btnLoadSample: '載入範例資料',
@@ -927,7 +753,7 @@ function formatTimeCell(v) {
         navLog: 'Quick Log',
         navDashboard: 'Overview',
         navHistory: 'History',
-        navSettings: 'Sheet Setup',
+        navSettings: 'Settings',
         navLogShort: 'Log',
         navDashShort: 'Summary',
         navHistShort: 'History',
@@ -984,14 +810,22 @@ function formatTimeCell(v) {
         btnSaveUrl: 'Save connection',
         labelSheetSecret: 'Shared secret (family only)',
         sheetSecretWarning: 'The URL and secret are like a key — do not share them with others. Enter them once on each device; they stay on that device only.',
+        qrSetupTitle: 'Set up another device with a QR code',
+        qrSetupDesc: 'Once this device is set up, show a QR code and scan it with a family member\'s phone camera to fill in the URL and secret automatically.',
+        btnShowSetupQr: 'Show setup QR code',
+        btnHideSetupQr: 'Hide QR code',
+        btnCopySetupLink: 'Copy setup link',
+        qrSetupWarning: '⚠️ This QR code / link contains the Sheet URL and shared secret — it is like a key. Only show it in person to family or caregivers. Do not screenshot it or share it online.',
+        qrSetupFallback: 'Could not generate the QR code. Use "Copy setup link" and open it on the other device instead.',
+        toastSetupLinkCopied: 'Setup link copied (contains the secret — send with care)',
+        setupImportTitle: 'Apply scanned connection settings?',
+        setupImportBody: 'This saves the Sheet URL and shared secret on this device and loads records from the Sheet.',
+        setupImportReplaceBody: 'This device already has connection settings. Applying this will replace the current URL and secret and load records from the new Sheet.',
+        toastSetupInvalid: 'This setup link is invalid. Nothing was changed.',
+        toastSetupSaved: 'Connection settings saved',
         toastNoSecret: 'Please set the shared secret first',
         btnSyncPending: 'Sync Pending',
         btnPullSheet: 'Load from Sheet',
-        guideTitle: 'Connect Google Sheets in 3 Steps',
-        guideStep1: 'Open your Google Sheet → menu "Extensions" → "Apps Script".',
-        guideStep2: 'Replace all code with the script below, set SHARED_SECRET to your family secret, and press Save (Ctrl+S).',
-        guideStep3: 'Click "Deploy" → "New deployment" → type "Web app", Execute as "Me", Who has access "Anyone". Copy the URL and paste it above.',
-        btnCopyCode: 'Copy Code',
         dataMgmtTitle: 'Sample Data Management',
         dataMgmtDesc: 'Reload 3-day sample records or clear all local data.',
         btnLoadSample: 'Load Sample Data',
@@ -1152,14 +986,22 @@ function formatTimeCell(v) {
         btnSaveUrl: 'Simpan koneksi',
         labelSheetSecret: 'Kunci bersama (khusus keluarga)',
         sheetSecretWarning: 'URL dan kunci ini seperti kunci rumah — jangan dibagikan ke orang lain. Isi sekali di setiap perangkat; hanya tersimpan di perangkat itu.',
+        qrSetupTitle: 'Atur perangkat lain dengan kode QR',
+        qrSetupDesc: 'Setelah perangkat ini diatur, tampilkan kode QR dan pindai dengan kamera HP keluarga untuk mengisi URL dan kunci secara otomatis.',
+        btnShowSetupQr: 'Tampilkan kode QR pengaturan',
+        btnHideSetupQr: 'Sembunyikan kode QR',
+        btnCopySetupLink: 'Salin tautan pengaturan',
+        qrSetupWarning: '⚠️ Kode QR / tautan ini berisi URL Sheet dan kunci bersama — seperti kunci rumah. Hanya tunjukkan langsung ke keluarga atau perawat. Jangan tangkapan layar atau bagikan online.',
+        qrSetupFallback: 'Gagal membuat kode QR. Gunakan "Salin tautan pengaturan" dan buka di perangkat lain.',
+        toastSetupLinkCopied: 'Tautan pengaturan disalin (berisi kunci — kirim dengan hati-hati)',
+        setupImportTitle: 'Terapkan pengaturan koneksi hasil pindaian?',
+        setupImportBody: 'Ini menyimpan URL Sheet dan kunci bersama di perangkat ini lalu mengambil catatan dari Sheet.',
+        setupImportReplaceBody: 'Perangkat ini sudah punya pengaturan koneksi. Menerapkan ini akan mengganti URL dan kunci saat ini lalu mengambil catatan dari Sheet baru.',
+        toastSetupInvalid: 'Tautan pengaturan ini tidak valid. Tidak ada yang diubah.',
+        toastSetupSaved: 'Pengaturan koneksi tersimpan',
         toastNoSecret: 'Silakan isi kunci bersama dulu',
         btnSyncPending: 'Sinkron Data Lokal',
         btnPullSheet: 'Ambil dari Sheet',
-        guideTitle: '3 Langkah Hubungkan Google Sheet',
-        guideStep1: 'Buka Google Sheet → menu "Ekstensi" (Extensions) → "Apps Script".',
-        guideStep2: 'Ganti semua kode dengan script di bawah, ubah SHARED_SECRET menjadi kunci keluarga, lalu Simpan (Ctrl+S).',
-        guideStep3: 'Klik "Terapkan" (Deploy) → "Deployment baru" → pilih "Aplikasi web", akses "Siapa saja" (Anyone). Salin URL ke atas.',
-        btnCopyCode: 'Salin Kode',
         dataMgmtTitle: 'Data Contoh',
         dataMgmtDesc: 'Muat ulang contoh 3 hari atau hapus semua data lokal.',
         btnLoadSample: 'Muat Data Contoh',
@@ -1282,7 +1124,7 @@ function formatTimeCell(v) {
       activeType: 'intake',
       intakeCat: 'water',
       outputCat: 'urine',
-      elderName: '王阿嬤',
+      elderName: '黃阿嬤',
       caregiver: '',
       sheetUrl: '',
       sheetSecret: '',
@@ -1438,7 +1280,8 @@ function formatTimeCell(v) {
       base.activeType = RECORD_TYPES.includes(parsed.activeType) ? parsed.activeType : 'intake';
       base.intakeCat = typeof parsed.intakeCat === 'string' && parsed.intakeCat ? parsed.intakeCat.slice(0, 40) : 'water';
       base.outputCat = typeof parsed.outputCat === 'string' && parsed.outputCat ? parsed.outputCat.slice(0, 40) : 'urine';
-      base.elderName = typeof parsed.elderName === 'string' ? parsed.elderName.slice(0, 80) : base.elderName;
+      base.elderName = typeof parsed.elderName === 'string' && parsed.elderName.trim() ? parsed.elderName.slice(0, 80) : base.elderName;
+      if (base.elderName === '王阿嬤') base.elderName = '黃阿嬤'; // 舊預設值遷移
       base.caregiver = typeof parsed.caregiver === 'string' ? parsed.caregiver.slice(0, 80) : '';
       base.sheetUrl = typeof parsed.sheetUrl === 'string' ? parsed.sheetUrl : '';
       base.sheetSecret = typeof parsed.sheetSecret === 'string' ? parsed.sheetSecret : '';
@@ -1583,22 +1426,156 @@ function formatTimeCell(v) {
       modalCallback = null;
     }
 
-    function copyText(text) {
+    function copyText(text, msg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(t('toastCopied'))).catch(() => fallbackCopy(text));
+        navigator.clipboard.writeText(text).then(() => showToast(msg || t('toastCopied'))).catch(() => fallbackCopy(text, msg));
       } else {
-        fallbackCopy(text);
+        fallbackCopy(text, msg);
       }
     }
-    function fallbackCopy(text) {
+    function fallbackCopy(text, msg) {
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); showToast(t('toastCopied')); } catch (e) {}
+      try { document.execCommand('copy'); showToast(msg || t('toastCopied')); } catch (e) {}
       ta.remove();
+    }
+
+    // =====================================================
+    // QR 裝置設定：QR／連結在本機產生，絕不送到外部 QR 服務。
+    // 內容是本站連結 + #setup=<base64url(JSON {v,url,secret})>。
+    // =====================================================
+    const SETUP_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+    let setupQrVisible = false;
+
+    function base64UrlEncodeUtf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64UrlDecodeUtf8(s) {
+      const b64 = String(s).replace(/-/g, '+').replace(/_/g, '/');
+      const padded = b64 + '='.repeat((4 - b64.length % 4) % 4);
+      const bin = atob(padded);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function buildSetupLink() {
+      const base = (location.origin && location.origin !== 'null')
+        ? location.origin + location.pathname
+        : location.href.split('#')[0];
+      const payload = base64UrlEncodeUtf8(JSON.stringify({ v: 1, url: state.sheetUrl, secret: state.sheetSecret }));
+      return base + '#setup=' + payload;
+    }
+
+    function parseSetupPayload(encoded) {
+      try {
+        const obj = JSON.parse(base64UrlDecodeUtf8(encoded));
+        if (!obj || obj.v !== 1) return null;
+        if (typeof obj.url !== 'string' || !SETUP_URL_RE.test(obj.url)) return null;
+        if (typeof obj.secret !== 'string' || obj.secret.length < 8 || obj.secret.length > 128) return null;
+        return { url: obj.url, secret: obj.secret };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function drawSetupQr() {
+      if (typeof qrcode !== 'function') throw new Error('qrcode lib not loaded');
+      const link = buildSetupLink();
+      let qr = null;
+      for (let type = 1; type <= 40; type++) {
+        try {
+          const candidate = qrcode(type, 'M');
+          candidate.addData(link, 'Byte');
+          candidate.make();
+          qr = candidate;
+          break;
+        } catch (e) { /* 資料太長，試下一個尺寸 */ }
+      }
+      if (!qr) throw new Error('setup link too long for QR');
+      const count = qr.getModuleCount();
+      const quiet = 4;
+      const cell = Math.max(2, Math.floor(264 / (count + quiet * 2)));
+      const size = cell * (count + quiet * 2);
+      const canvas = document.getElementById('setupQrCanvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+        }
+      }
+    }
+
+    function updateSetupQrUI() {
+      const configured = !!(state.sheetUrl && state.sheetSecret);
+      const toggleBtn = document.getElementById('toggleSetupQrBtn');
+      const copyBtn = document.getElementById('copySetupLinkBtn');
+      const wrap = document.getElementById('setupQrWrap');
+      if (!toggleBtn || !copyBtn || !wrap) return;
+      toggleBtn.disabled = !configured;
+      copyBtn.disabled = !configured;
+      if (!configured) setupQrVisible = false;
+      document.getElementById('toggleSetupQrLabel').textContent =
+        setupQrVisible ? t('btnHideSetupQr') : t('btnShowSetupQr');
+      wrap.classList.toggle('hidden', !setupQrVisible);
+      if (setupQrVisible && configured) {
+        const canvas = document.getElementById('setupQrCanvas');
+        const fallback = document.getElementById('setupQrFallback');
+        try {
+          drawSetupQr();
+          canvas.classList.remove('hidden');
+          fallback.classList.add('hidden');
+        } catch (e) {
+          canvas.classList.add('hidden');
+          fallback.classList.remove('hidden');
+        }
+      }
+    }
+
+    // 開頁時處理掃描進來的 #setup= 連結。回傳 true 表示已接手（跳過自動讀取）。
+    function handleSetupHash() {
+      const m = /(?:^#|&)setup=([^&]+)/.exec(location.hash || '');
+      if (!m) return false;
+      // 立刻清掉網址列的密鑰，避免留在瀏覽紀錄。
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      let encoded = m[1];
+      try { encoded = decodeURIComponent(encoded); } catch (e) { /* 用原值繼續驗證 */ }
+      const parsed = parseSetupPayload(encoded);
+      if (!parsed) {
+        showToast(t('toastSetupInvalid'), 'error');
+        return false;
+      }
+      const replacing = !!(state.sheetUrl && state.sheetUrl !== parsed.url);
+      openConfirm(
+        t('setupImportTitle'),
+        replacing ? t('setupImportReplaceBody') : t('setupImportBody'),
+        () => {
+          state.sheetUrl = parsed.url;
+          state.sheetSecret = parsed.secret;
+          saveState();
+          document.getElementById('cfgSheetUrl').value = state.sheetUrl;
+          document.getElementById('cfgSheetSecret').value = state.sheetSecret;
+          updateSyncStatusUI();
+          updateSetupQrUI();
+          switchTab('settings');
+          showToast(t('toastSetupSaved'));
+          pullFromSheet();
+        }
+      );
+      return true;
     }
 
     // =====================================================
@@ -1732,6 +1709,7 @@ function formatTimeCell(v) {
       renderCategoryChips();
       renderQuickNotes();
       updateSyncStatusUI();
+      updateSetupQrUI();
       updateBpFeedback();
       updateSpo2Feedback();
     }
@@ -2308,7 +2286,6 @@ function formatTimeCell(v) {
       document.getElementById('inputTime').value = getTimeStr();
       document.getElementById('inputCaregiver').value = state.caregiver || '';
       document.getElementById('dashDate').value = getDateStr();
-      document.getElementById('gasCodeBlock').textContent = GAS_CODE;
 
       // Language buttons
       document.querySelectorAll('.lang-btn').forEach(btn => {
@@ -2514,7 +2491,7 @@ function formatTimeCell(v) {
 
       // Settings actions
       document.getElementById('saveProfileBtn').addEventListener('click', () => {
-        state.elderName = document.getElementById('cfgElderName').value.trim() || '長輩';
+        state.elderName = document.getElementById('cfgElderName').value.trim() || '黃阿嬤';
         state.caregiver = document.getElementById('cfgCaregiver').value.trim();
         document.getElementById('inputCaregiver').value = state.caregiver;
         saveState();
@@ -2533,6 +2510,7 @@ function formatTimeCell(v) {
         state.sheetSecret = secret;
         saveState();
         updateSyncStatusUI();
+        updateSetupQrUI();
         showToast(t('toastUrlSaved'));
       });
 
@@ -2559,7 +2537,17 @@ function formatTimeCell(v) {
       });
 
       document.getElementById('pullSheetBtn').addEventListener('click', pullFromSheet);
-      document.getElementById('copyGasBtn').addEventListener('click', () => copyText(GAS_CODE));
+      document.getElementById('toggleSetupQrBtn').addEventListener('click', () => {
+        if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
+        if (!state.sheetSecret) { showToast(t('toastNoSecret'), 'warn'); return; }
+        setupQrVisible = !setupQrVisible;
+        updateSetupQrUI();
+      });
+      document.getElementById('copySetupLinkBtn').addEventListener('click', () => {
+        if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
+        if (!state.sheetSecret) { showToast(t('toastNoSecret'), 'warn'); return; }
+        copyText(buildSetupLink(), t('toastSetupLinkCopied'));
+      });
 
       document.getElementById('exportJsonBtn').addEventListener('click', exportJsonBackup);
       document.getElementById('importJsonBtn').addEventListener('click', () => {
@@ -2607,7 +2595,8 @@ function formatTimeCell(v) {
       renderAll();
       switchTab(state.activeTab || 'log');
       if (storageRecovered) showToast(t('toastStorageRecovered'), 'warn');
-      if (state.sheetUrl && state.sheetSecret && !state.sampleMode) {
+      const setupHandled = handleSetupHash();
+      if (!setupHandled && state.sheetUrl && state.sheetSecret && !state.sampleMode) {
         pullFromSheet();
       }
     }
