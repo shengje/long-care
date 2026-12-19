@@ -98,6 +98,7 @@
 
   <!-- Main Content -->
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 safe-pb">
+    <div id="sampleBanner" class="hidden mb-5 rounded-2xl bg-violet-50 border border-violet-200 px-4 py-3 text-sm font-semibold text-violet-800" data-i18n="sampleBanner">範例模式：這些是示範資料，不會同步到 Google Sheet，也不會混入正式紀錄。清空本機資料可離開範例模式。</div>
 
     <!-- TAB 1: QUICK LOG -->
     <section id="tab-log" class="tab-panel space-y-5">
@@ -271,10 +272,15 @@
           <div class="flex flex-wrap gap-1.5" id="quickNoteChips"></div>
         </div>
 
+        <div id="editingBanner" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-sm font-semibold text-amber-800 flex items-center justify-between gap-3">
+          <span data-i18n="editingBanner">正在編輯紀錄，儲存後會更新同一筆</span>
+          <button type="button" id="cancelEditBtn" class="px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-bold shrink-0" data-i18n="btnCancelEdit">取消編輯</button>
+        </div>
+
         <!-- Submit Button -->
         <button type="submit" id="saveBtn" class="primary-btn w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-base flex items-center justify-center gap-2 shadow-md transition-all">
           <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-          <span data-i18n="btnSave">儲存記錄</span>
+          <span id="saveBtnLabel" data-i18n="btnSave">儲存記錄</span>
         </button>
       </form>
     </section>
@@ -467,6 +473,19 @@
         </div>
       </div>
 
+      <!-- JSON Backup -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-100 card-shadow flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-800" data-i18n="backupTitle">JSON 備份 / 還原</h3>
+          <p class="text-xs text-slate-500" data-i18n="backupDesc">備份包含紀錄、基本資料與待刪除清單，不含試算表網址與密鑰。</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="exportJsonBtn" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition" data-i18n="btnExportJson">匯出備份</button>
+          <button type="button" id="importJsonBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" data-i18n="btnImportJson">匯入備份</button>
+          <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" />
+        </div>
+      </div>
+
       <!-- Data Management -->
       <div class="bg-white rounded-3xl p-5 border border-slate-100 card-shadow flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -536,12 +555,17 @@ function unauthorized() {
   return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'unauthorized' }))
     .setMimeType(ContentService.MimeType.JSON);
 }
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 const HEADERS = [
   'ID', 'Timestamp', 'Date', 'Time', 'Type',
   'Intake_mL', 'Intake_Category', 'Output_mL', 'Output_Category',
   'BP_Sys', 'BP_Dia', 'Pulse', 'SpO2', 'Temp',
-  'Caregiver', 'Notes', 'Language'
+  'Caregiver', 'Notes', 'Language', 'UpdatedAt'
 ];
+const RECORD_TYPES = ['intake', 'output', 'bp', 'spo2'];
 
 function getOrCreateSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -552,32 +576,99 @@ function getOrCreateSheet() {
   }
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS);
+  } else if (sheet.getLastColumn() < HEADERS.length) {
+    // 舊版 17 欄試算表：補上 UpdatedAt 欄位標題，不動既有資料。
+    sheet.getRange(1, HEADERS.length).setValue('UpdatedAt');
   }
   return sheet;
 }
 
+function numIn(v, min, max, required) {
+  if (v === null || v === undefined || v === '') return !required;
+  const n = Number(v);
+  return isFinite(n) && n >= min && n <= max;
+}
+function isValidRecord(r) {
+  if (!r || typeof r !== 'object') return false;
+  if (typeof r.id !== 'string' || !r.id.trim() || r.id.length > 128) return false;
+  if (RECORD_TYPES.indexOf(r.type) === -1) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date || ''))) return false;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.time || ''))) return false;
+  if (r.type === 'intake') return numIn(r.intakeMl, 0.01, 3000, true);
+  if (r.type === 'output') return numIn(r.outputMl, 0.01, 3000, true);
+  if (r.type === 'bp') return numIn(r.sys, 50, 260, true) && numIn(r.dia, 30, 160, true) && numIn(r.pulse, 30, 200, false);
+  if (r.type === 'spo2') return numIn(r.spo2, 50, 100, true) && numIn(r.temp, 34, 42, false);
+  return false;
+}
+function recordToRow(r, existingUpdatedAt) {
+  return [
+    r.id, r.timestamp || new Date().toISOString(),
+    r.date || '', r.time || '', r.type || '',
+    r.intakeMl ?? '', r.intakeCat || '',
+    r.outputMl ?? '', r.outputCat || '',
+    r.sys ?? '', r.dia ?? '', r.pulse ?? '',
+    r.spo2 ?? '', r.temp ?? '',
+    r.caregiver || '', r.notes || '', r.lang || '',
+    r.updatedAt || existingUpdatedAt || ''
+  ];
+}
+
 function doPost(e) {
+  let body;
   try {
-    const body = JSON.parse(e.postData.contents);
-    if (!isAuthorized(body.secret)) return unauthorized();
-    const sheet = getOrCreateSheet();
-    const rows = Array.isArray(body.records) ? body.records : [body];
-    rows.forEach(r => {
-      sheet.appendRow([
-        r.id || '', r.timestamp || new Date().toISOString(),
-        r.date || '', r.time || '', r.type || '',
-        r.intakeMl ?? '', r.intakeCat || '',
-        r.outputMl ?? '', r.outputCat || '',
-        r.sys ?? '', r.dia ?? '', r.pulse ?? '',
-        r.spo2 ?? '', r.temp ?? '',
-        r.caregiver || '', r.notes || '', r.lang || ''
-      ]);
-    });
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, added: rows.length }))
-      .setMimeType(ContentService.MimeType.JSON);
+    body = JSON.parse(e.postData.contents);
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({ ok: false, error: 'bad json' });
+  }
+  if (!isAuthorized(body.secret)) return unauthorized();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getOrCreateSheet();
+    const rows = Array.isArray(body.records) ? body.records : (body.id ? [body] : []);
+    const deleteIds = Array.isArray(body.deleteIds) ? body.deleteIds.filter(id => typeof id === 'string' && id) : [];
+    let added = 0, updated = 0, deleted = 0, rejected = 0, skippedStale = 0;
+
+    const lastRow = sheet.getLastRow();
+    const idValues = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 1).getValues() : [];
+    const updatedValues = lastRow > 1 ? sheet.getRange(2, HEADERS.length, lastRow - 1, 1).getValues() : [];
+    const rowById = {};
+    idValues.forEach((v, i) => {
+      const id = String(v[0] || '');
+      if (id && !(id in rowById)) rowById[id] = i + 2;
+    });
+
+    rows.forEach(r => {
+      if (!isValidRecord(r)) { rejected++; return; }
+      const existingRow = rowById[r.id];
+      if (existingRow) {
+        const existingUpdatedAt = String(updatedValues[existingRow - 2][0] || '');
+        if (r.updatedAt && existingUpdatedAt && String(r.updatedAt) < existingUpdatedAt) {
+          skippedStale++;
+          return;
+        }
+        sheet.getRange(existingRow, 1, 1, HEADERS.length)
+          .setValues([recordToRow(r, existingUpdatedAt)]);
+        updated++;
+      } else {
+        sheet.appendRow(recordToRow(r, ''));
+        rowById[r.id] = sheet.getLastRow();
+        added++;
+      }
+    });
+
+    const deleteRows = [];
+    deleteIds.forEach(id => { if (rowById[id]) deleteRows.push(rowById[id]); });
+    deleteRows.sort((a, b) => b - a).forEach(row => {
+      sheet.deleteRow(row);
+      deleted++;
+    });
+
+    return jsonOut({ ok: true, added: added, updated: updated, deleted: deleted, rejected: rejected, skippedStale: skippedStale });
+  } catch (err) {
+    return jsonOut({ ok: false, error: err.message });
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -587,8 +678,7 @@ function doGet(e) {
     const sheet = getOrCreateSheet();
     const values = sheet.getDataRange().getValues();
     if (values.length <= 1) {
-      return ContentService.createTextOutput(JSON.stringify({ ok: true, records: [] }))
-        .setMimeType(ContentService.MimeType.JSON);
+      return jsonOut({ ok: true, records: [] });
     }
     const data = values.slice(1).map(row => ({
       id: String(row[0] || ''),
@@ -602,19 +692,18 @@ function doGet(e) {
       outputCat: String(row[8] || ''),
       sys: row[9] === '' ? null : Number(row[9]),
       dia: row[10] === '' ? null : Number(row[10]),
-      pulse: row[11] === '' ? null : Number(row[11]),
+      pulse: row[11] === '' || row[11] === undefined ? null : Number(row[11]),
       spo2: row[12] === '' ? null : Number(row[12]),
-      temp: row[13] === '' ? null : Number(row[13]),
+      temp: row[13] === '' || row[13] === undefined ? null : Number(row[13]),
       caregiver: String(row[14] || ''),
       notes: String(row[15] || ''),
       lang: String(row[16] || ''),
+      updatedAt: row[17] instanceof Date ? row[17].toISOString() : String(row[17] || ''),
       synced: true
-    })).filter(r => r.type);
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, records: data }))
-      .setMimeType(ContentService.MimeType.JSON);
+    })).filter(r => r.id && r.type);
+    return jsonOut({ ok: true, records: data });
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({ ok: false, error: err.message });
   }
 }
 
@@ -739,6 +828,30 @@ function formatTimeCell(v) {
         spo2Low: '血氧過低（≤90%），請立即通知家屬或就醫',
         alertSpO2: '今日有血氧偏低紀錄（{v}%），請密切觀察呼吸狀況。',
         alertBP: '今日有血壓偏高紀錄（{v} mmHg），請留意長輩是否不適。',
+        btnSaveEdit: '儲存修改',
+        btnCancelEdit: '取消編輯',
+        editingBanner: '正在編輯紀錄，儲存後會更新同一筆',
+        btnEdit: '編輯',
+        sampleTag: '範例',
+        sampleBanner: '範例模式：這些是示範資料，不會同步到 Google Sheet，也不會混入正式紀錄。清空本機資料可離開範例模式。',
+        sampleLoadTitle: '載入範例資料？',
+        sampleLoadBody: '這會覆蓋目前瀏覽器內的本機紀錄並進入範例模式。範例資料不會同步到 Google Sheet。確定要繼續嗎？',
+        toastSampleModeBlocked: '範例模式下不會同步或讀取正式資料',
+        backupTitle: 'JSON 備份 / 還原',
+        backupDesc: '備份包含紀錄、基本資料與待刪除清單，不含試算表網址與密鑰。',
+        btnExportJson: '匯出備份',
+        btnImportJson: '匯入備份',
+        importTitle: '匯入備份？',
+        importBody: '將合併 {n} 筆備份紀錄（相同紀錄以較新的為準），並更新長輩與照護者資料。確定要匯入嗎？',
+        toastImportedN: '已匯入備份（{n} 筆）',
+        toastImportInvalid: '備份檔格式不正確，無法匯入',
+        toastStorageFail: '本機儲存失敗，資料可能沒有存下來，請先匯出備份',
+        toastStorageRecovered: '本機資料損壞，已保留原始備份並重新開始',
+        toastDeleted: '已刪除紀錄',
+        toastDeletePending: '已刪除本機紀錄，待同步刪除試算表副本',
+        toastSyncPartial: '部分資料尚未確認同步，將保留待同步狀態',
+        ariaEdit: '編輯',
+        ariaDelete: '刪除',
         intakeCats: [
           { key: 'water', label: '開水' },
           { key: 'milk', label: '牛奶/營養品' },
@@ -863,6 +976,30 @@ function formatTimeCell(v) {
         spo2Low: 'Critical SpO2 (≤90%) — notify family immediately',
         alertSpO2: 'Low SpO2 recorded today ({v}%). Monitor breathing closely.',
         alertBP: 'High blood pressure recorded today ({v} mmHg). Check how they feel.',
+        btnSaveEdit: 'Save Changes',
+        btnCancelEdit: 'Cancel Edit',
+        editingBanner: 'Editing a record — saving updates the same record',
+        btnEdit: 'Edit',
+        sampleTag: 'Sample',
+        sampleBanner: 'Sample mode: this is demo data. It will not sync to Google Sheets or mix with real records. Clear local data to exit sample mode.',
+        sampleLoadTitle: 'Load sample data?',
+        sampleLoadBody: 'This overwrites local records in this browser and enters sample mode. Sample data will not sync to Google Sheets. Continue?',
+        toastSampleModeBlocked: 'Sync and loading are disabled in sample mode',
+        backupTitle: 'JSON Backup / Restore',
+        backupDesc: 'Backup includes records, profile and pending deletions — never the Sheet URL or secret.',
+        btnExportJson: 'Export Backup',
+        btnImportJson: 'Import Backup',
+        importTitle: 'Import backup?',
+        importBody: 'This merges {n} backup records (newer wins for duplicates) and updates the profile. Import now?',
+        toastImportedN: 'Backup imported ({n} records)',
+        toastImportInvalid: 'Invalid backup file',
+        toastStorageFail: 'Local storage failed — data may not be saved. Please export a backup.',
+        toastStorageRecovered: 'Local data was corrupted; original preserved and restarted',
+        toastDeleted: 'Record deleted',
+        toastDeletePending: 'Deleted locally; Sheet copy deletion pending sync',
+        toastSyncPartial: 'Some data is not confirmed synced yet and stays pending',
+        ariaEdit: 'Edit',
+        ariaDelete: 'Delete',
         intakeCats: [
           { key: 'water', label: 'Water' },
           { key: 'milk', label: 'Milk/Formula' },
@@ -987,6 +1124,30 @@ function formatTimeCell(v) {
         spo2Low: 'Sangat rendah (≤90%) — segera kabari keluarga',
         alertSpO2: 'Oksigen rendah hari ini ({v}%). Pantau pernapasan.',
         alertBP: 'Tensi tinggi hari ini ({v} mmHg). Periksa kondisi lansia.',
+        btnSaveEdit: 'Simpan Perubahan',
+        btnCancelEdit: 'Batal Edit',
+        editingBanner: 'Mengedit catatan — menyimpan akan memperbarui catatan yang sama',
+        btnEdit: 'Edit',
+        sampleTag: 'Contoh',
+        sampleBanner: 'Mode contoh: ini data demo. Tidak akan disinkronkan ke Google Sheet atau tercampur dengan data asli. Hapus data lokal untuk keluar dari mode contoh.',
+        sampleLoadTitle: 'Muat data contoh?',
+        sampleLoadBody: 'Ini menimpa catatan lokal di browser ini dan masuk mode contoh. Data contoh tidak akan disinkronkan ke Google Sheet. Lanjutkan?',
+        toastSampleModeBlocked: 'Sinkronisasi dan pemuatan dinonaktifkan di mode contoh',
+        backupTitle: 'Cadangan / Pulihkan JSON',
+        backupDesc: 'Cadangan berisi catatan, profil, dan daftar hapus tertunda — tanpa URL Sheet dan kunci.',
+        btnExportJson: 'Unduh Cadangan',
+        btnImportJson: 'Impor Cadangan',
+        importTitle: 'Impor cadangan?',
+        importBody: 'Ini menggabungkan {n} catatan cadangan (yang lebih baru menang) dan memperbarui profil. Impor sekarang?',
+        toastImportedN: 'Cadangan diimpor ({n} catatan)',
+        toastImportInvalid: 'File cadangan tidak valid',
+        toastStorageFail: 'Penyimpanan lokal gagal — data mungkin tidak tersimpan. Unduh cadangan.',
+        toastStorageRecovered: 'Data lokal rusak; asli disimpan dan dimulai ulang',
+        toastDeleted: 'Catatan dihapus',
+        toastDeletePending: 'Dihapus di perangkat; penghapusan di Sheet menunggu sinkron',
+        toastSyncPartial: 'Sebagian data belum terkonfirmasi tersinkron dan tetap tertunda',
+        ariaEdit: 'Edit',
+        ariaDelete: 'Hapus',
         intakeCats: [
           { key: 'water', label: 'Air Putih' },
           { key: 'milk', label: 'Susu/Nutrisi' },
@@ -1022,7 +1183,10 @@ function formatTimeCell(v) {
       h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
       return 4294967296 * (2097151 & h2) + (h1 >>> 0);
     }
+    const SCHEMA_VERSION = 2;
+    const RECORD_TYPES = ['intake', 'output', 'bp', 'spo2'];
     let state = {
+      schemaVersion: SCHEMA_VERSION,
       lang: 'zh',
       activeTab: 'log',
       activeType: 'intake',
@@ -1032,8 +1196,15 @@ function formatTimeCell(v) {
       caregiver: '',
       sheetUrl: '',
       sheetSecret: '',
-      records: []
+      records: [],
+      pendingDeletes: [],
+      sampleMode: false,
+      lastPullSheetKey: ''
     };
+    let editingId = null;
+    let syncBusy = false;
+    let storageRecovered = false;
+    let lastStorageToastAt = 0;
 
     let ioChartInst = null;
     let vitalsChartInst = null;
@@ -1051,63 +1222,176 @@ function formatTimeCell(v) {
       d.setDate(d.getDate() - daysAgo);
       return getDateStr(d);
     }
+    function newRecordId() {
+      if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+      return 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+    }
+    function sheetKeyOf(url) {
+      return url ? String(legacyUrlHash(url)) : '';
+    }
+    function numOrNull(v, min, max) {
+      if (v === null || v === undefined || v === '') return null;
+      const n = Number(v);
+      return (isFinite(n) && n >= min && n <= max) ? n : null;
+    }
+    function sanitizeRecord(r) {
+      if (!r || typeof r !== 'object') return null;
+      const id = typeof r.id === 'string' ? r.id.trim() : '';
+      if (!id || id.length > 128) return null;
+      if (!RECORD_TYPES.includes(r.type)) return null;
+      const date = String(r.date || '');
+      const time = String(r.time || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+      const dparts = date.split('-').map(Number);
+      const dcheck = new Date(dparts[0], dparts[1] - 1, dparts[2]);
+      if (dcheck.getFullYear() !== dparts[0] || dcheck.getMonth() !== dparts[1] - 1 || dcheck.getDate() !== dparts[2]) return null;
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+      const out = {
+        id, date, time, type: r.type,
+        timestamp: typeof r.timestamp === 'string' ? r.timestamp : `${date}T${time}:00`,
+        updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : '',
+        caregiver: typeof r.caregiver === 'string' ? r.caregiver.slice(0, 80) : '',
+        notes: typeof r.notes === 'string' ? r.notes.slice(0, 500) : '',
+        lang: ['zh', 'en', 'id'].includes(r.lang) ? r.lang : 'zh',
+        synced: r.synced === true,
+        sample: r.sample === true
+      };
+      if (r.type === 'intake') {
+        out.intakeMl = numOrNull(r.intakeMl, 0.01, 3000);
+        if (out.intakeMl === null) return null;
+        out.intakeCat = typeof r.intakeCat === 'string' && r.intakeCat ? r.intakeCat.slice(0, 40) : 'other';
+      } else if (r.type === 'output') {
+        out.outputMl = numOrNull(r.outputMl, 0.01, 3000);
+        if (out.outputMl === null) return null;
+        out.outputCat = typeof r.outputCat === 'string' && r.outputCat ? r.outputCat.slice(0, 40) : 'urine';
+      } else if (r.type === 'bp') {
+        out.sys = numOrNull(r.sys, 50, 260);
+        out.dia = numOrNull(r.dia, 30, 160);
+        out.pulse = numOrNull(r.pulse, 30, 200);
+        if (out.sys === null || out.dia === null) return null;
+      } else if (r.type === 'spo2') {
+        out.spo2 = numOrNull(r.spo2, 50, 100);
+        out.temp = numOrNull(r.temp, 34, 42);
+        if (out.spo2 === null) return null;
+      }
+      return out;
+    }
+    function sanitizePendingDeletes(list) {
+      if (!Array.isArray(list)) return [];
+      const seen = new Set();
+      const out = [];
+      list.forEach(item => {
+        const id = typeof item === 'string' ? item : (item && typeof item.id === 'string' ? item.id : '');
+        if (!id || id.length > 128 || seen.has(id)) return;
+        seen.add(id);
+        out.push({ id, deletedAt: (item && typeof item.deletedAt === 'string') ? item.deletedAt : '' });
+      });
+      return out;
+    }
+    function sanitizeState(parsed) {
+      const base = { ...state };
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
+      base.schemaVersion = SCHEMA_VERSION;
+      base.lang = ['zh', 'en', 'id'].includes(parsed.lang) ? parsed.lang : 'zh';
+      base.activeTab = ['log', 'dashboard', 'history', 'settings'].includes(parsed.activeTab) ? parsed.activeTab : 'log';
+      base.activeType = RECORD_TYPES.includes(parsed.activeType) ? parsed.activeType : 'intake';
+      base.intakeCat = typeof parsed.intakeCat === 'string' && parsed.intakeCat ? parsed.intakeCat.slice(0, 40) : 'water';
+      base.outputCat = typeof parsed.outputCat === 'string' && parsed.outputCat ? parsed.outputCat.slice(0, 40) : 'urine';
+      base.elderName = typeof parsed.elderName === 'string' ? parsed.elderName.slice(0, 80) : base.elderName;
+      base.caregiver = typeof parsed.caregiver === 'string' ? parsed.caregiver.slice(0, 80) : '';
+      base.sheetUrl = typeof parsed.sheetUrl === 'string' ? parsed.sheetUrl : '';
+      base.sheetSecret = typeof parsed.sheetSecret === 'string' ? parsed.sheetSecret : '';
+      if (base.sheetUrl && legacyUrlHash(base.sheetUrl) === LEGACY_SHEET_URL_HASH) base.sheetUrl = '';
+      const seenIds = new Set();
+      base.records = (Array.isArray(parsed.records) ? parsed.records : [])
+        .map(sanitizeRecord)
+        .filter(r => r && !seenIds.has(r.id) && seenIds.add(r.id));
+      base.pendingDeletes = sanitizePendingDeletes(parsed.pendingDeletes);
+      const deleteIds = new Set(base.pendingDeletes.map(d => d.id));
+      base.records = base.records.filter(r => !deleteIds.has(r.id));
+      base.sampleMode = parsed.sampleMode === true;
+      if (base.sampleMode) base.records.forEach(r => { r.sample = true; r.synced = false; });
+      base.lastPullSheetKey = typeof parsed.lastPullSheetKey === 'string' ? parsed.lastPullSheetKey : '';
+      return base;
+    }
 
     function buildSampleRecords() {
       const d0 = shiftDate(0), d1 = shiftDate(1), d2 = shiftDate(2);
       return [
-        { id: 's1', date: d2, time: '08:00', type: 'bp', sys: 128, dia: 78, pulse: 72, caregiver: 'Siti', notes: '剛起床', synced: false },
-        { id: 's2', date: d2, time: '08:30', type: 'intake', intakeMl: 250, intakeCat: 'milk', caregiver: 'Siti', notes: '早餐牛奶', synced: false },
-        { id: 's3', date: d2, time: '10:15', type: 'output', outputMl: 280, outputCat: 'urine', caregiver: 'Siti', notes: '', synced: false },
-        { id: 's4', date: d2, time: '12:30', type: 'intake', intakeMl: 300, intakeCat: 'soup', caregiver: 'Siti', notes: '午餐湯品', synced: false },
-        { id: 's5', date: d2, time: '14:00', type: 'spo2', spo2: 97, temp: 36.5, caregiver: 'Siti', notes: '', synced: false },
-        { id: 's6', date: d2, time: '16:20', type: 'intake', intakeMl: 200, intakeCat: 'water', caregiver: 'Siti', notes: '', synced: false },
-        { id: 's7', date: d2, time: '18:30', type: 'output', outputMl: 320, outputCat: 'urine', caregiver: 'Siti', notes: '', synced: false },
-
-        { id: 's8', date: d1, time: '07:50', type: 'bp', sys: 132, dia: 81, pulse: 74, caregiver: 'Siti', notes: '飯前測量', synced: false },
-        { id: 's9', date: d1, time: '08:20', type: 'intake', intakeMl: 250, intakeCat: 'milk', caregiver: 'Siti', notes: '已服藥', synced: false },
-        { id: 's10', date: d1, time: '10:00', type: 'spo2', spo2: 96, temp: 36.6, caregiver: 'Siti', notes: '', synced: false },
-        { id: 's11', date: d1, time: '11:30', type: 'output', outputMl: 300, outputCat: 'urine', caregiver: 'Siti', notes: '', synced: false },
-        { id: 's12', date: d1, time: '12:40', type: 'intake', intakeMl: 350, intakeCat: 'meal', caregiver: 'Siti', notes: '', synced: false },
-        { id: 's13', date: d1, time: '15:30', type: 'intake', intakeMl: 200, intakeCat: 'water', caregiver: 'Siti', notes: '精神很好', synced: false },
-        { id: 's14', date: d1, time: '17:00', type: 'output', outputMl: 250, outputCat: 'urine', caregiver: 'Siti', notes: '', synced: false },
-        { id: 's15', date: d1, time: '19:00', type: 'bp', sys: 126, dia: 76, pulse: 70, caregiver: 'Siti', notes: '', synced: false },
-
-        { id: 's16', date: d0, time: '07:45', type: 'bp', sys: 124, dia: 77, pulse: 69, caregiver: 'Siti', notes: '剛起床', synced: false },
-        { id: 's17', date: d0, time: '08:10', type: 'spo2', spo2: 98, temp: 36.4, caregiver: 'Siti', notes: '精神很好', synced: false },
-        { id: 's18', date: d0, time: '08:30', type: 'intake', intakeMl: 250, intakeCat: 'milk', caregiver: 'Siti', notes: '已服藥', synced: false },
-        { id: 's19', date: d0, time: '09:40', type: 'intake', intakeMl: 150, intakeCat: 'water', caregiver: 'Siti', notes: '', synced: false },
-        { id: 's20', date: d0, time: '10:10', type: 'output', outputMl: 240, outputCat: 'urine', caregiver: 'Siti', notes: '', synced: false }
-      ].map(r => ({ ...r, timestamp: `${r.date}T${r.time}:00`, lang: 'zh' }));
+        { id: 'sample_s1', date: d2, time: '08:00', type: 'bp', sys: 128, dia: 78, pulse: 72, caregiver: 'Siti', notes: '剛起床' },
+        { id: 'sample_s2', date: d2, time: '08:30', type: 'intake', intakeMl: 250, intakeCat: 'milk', caregiver: 'Siti', notes: '早餐牛奶' },
+        { id: 'sample_s3', date: d2, time: '10:15', type: 'output', outputMl: 280, outputCat: 'urine', caregiver: 'Siti', notes: '' },
+        { id: 'sample_s4', date: d2, time: '12:30', type: 'intake', intakeMl: 300, intakeCat: 'soup', caregiver: 'Siti', notes: '午餐湯品' },
+        { id: 'sample_s5', date: d2, time: '14:00', type: 'spo2', spo2: 97, temp: 36.5, caregiver: 'Siti', notes: '' },
+        { id: 'sample_s6', date: d2, time: '16:20', type: 'intake', intakeMl: 200, intakeCat: 'water', caregiver: 'Siti', notes: '' },
+        { id: 'sample_s7', date: d2, time: '18:30', type: 'output', outputMl: 320, outputCat: 'urine', caregiver: 'Siti', notes: '' },
+        { id: 'sample_s8', date: d1, time: '07:50', type: 'bp', sys: 132, dia: 81, pulse: 74, caregiver: 'Siti', notes: '飯前測量' },
+        { id: 'sample_s9', date: d1, time: '08:20', type: 'intake', intakeMl: 250, intakeCat: 'milk', caregiver: 'Siti', notes: '已服藥' },
+        { id: 'sample_s10', date: d1, time: '10:00', type: 'spo2', spo2: 96, temp: 36.6, caregiver: 'Siti', notes: '' },
+        { id: 'sample_s11', date: d1, time: '11:30', type: 'output', outputMl: 300, outputCat: 'urine', caregiver: 'Siti', notes: '' },
+        { id: 'sample_s12', date: d1, time: '12:40', type: 'intake', intakeMl: 350, intakeCat: 'meal', caregiver: 'Siti', notes: '' },
+        { id: 'sample_s13', date: d1, time: '15:30', type: 'intake', intakeMl: 200, intakeCat: 'water', caregiver: 'Siti', notes: '精神很好' },
+        { id: 'sample_s14', date: d1, time: '17:00', type: 'output', outputMl: 250, outputCat: 'urine', caregiver: 'Siti', notes: '' },
+        { id: 'sample_s15', date: d1, time: '19:00', type: 'bp', sys: 126, dia: 76, pulse: 70, caregiver: 'Siti', notes: '' },
+        { id: 'sample_s16', date: d0, time: '07:45', type: 'bp', sys: 124, dia: 77, pulse: 69, caregiver: 'Siti', notes: '剛起床' },
+        { id: 'sample_s17', date: d0, time: '08:10', type: 'spo2', spo2: 98, temp: 36.4, caregiver: 'Siti', notes: '精神很好' },
+        { id: 'sample_s18', date: d0, time: '08:30', type: 'intake', intakeMl: 250, intakeCat: 'milk', caregiver: 'Siti', notes: '已服藥' },
+        { id: 'sample_s19', date: d0, time: '09:40', type: 'intake', intakeMl: 150, intakeCat: 'water', caregiver: 'Siti', notes: '' },
+        { id: 'sample_s20', date: d0, time: '10:10', type: 'output', outputMl: 240, outputCat: 'urine', caregiver: 'Siti', notes: '' }
+      ].map(r => ({ ...r, timestamp: `${r.date}T${r.time}:00`, updatedAt: '', lang: 'zh', synced: false, sample: true }));
     }
 
     function loadState() {
+      let raw = null;
       try {
-        const raw = localStorage.getItem(STORE_KEY);
+        raw = localStorage.getItem(STORE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          state = { ...state, ...parsed };
-          if (typeof state.sheetUrl !== 'string') state.sheetUrl = '';
-          if (typeof state.sheetSecret !== 'string') state.sheetSecret = '';
-          if (state.sheetUrl && legacyUrlHash(state.sheetUrl) === LEGACY_SHEET_URL_HASH) {
-            state.sheetUrl = '';
-            saveState();
-          }
-          if (!Array.isArray(state.records)) state.records = [];
+          state = sanitizeState(JSON.parse(raw));
         } else {
-          state.records = [];
+          state = sanitizeState(null);
           saveState();
         }
       } catch (e) {
-        state.sheetUrl = '';
-        state.sheetSecret = '';
-        state.records = [];
+        // 損壞的原始資料先保留到備份鍵，不要直接覆蓋掉。
+        try {
+          if (raw) {
+            const backupKey = STORE_KEY + '_corrupt_backup';
+            if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey, raw);
+            else localStorage.setItem(backupKey + '_' + Date.now(), raw);
+          }
+        } catch (ignored) {}
+        storageRecovered = true;
+        state = sanitizeState(null);
+        saveState();
       }
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORE_KEY, JSON.stringify(state));
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        const now = Date.now();
+        if (now - lastStorageToastAt > 5000 && document.getElementById('toastWrap')) {
+          lastStorageToastAt = now;
+          showToast(t('toastStorageFail'), 'error');
+        }
+        return false;
+      }
+    }
+    function pendingCount() {
+      return state.records.filter(r => !r.synced && !r.sample).length + state.pendingDeletes.length;
+    }
+    function setSyncBusy(busy) {
+      syncBusy = busy;
+      ['saveBtn', 'syncNowBtn', 'pullSheetBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.disabled = busy;
+          el.classList.toggle('opacity-50', busy);
+          el.classList.toggle('pointer-events-none', busy);
+        }
+      });
     }
 
     function t(key) {
@@ -1115,7 +1399,8 @@ function formatTimeCell(v) {
     }
 
     function getCatLabel(type, key) {
-      const list = type === 'intake' ? I18N[state.lang].intakeCats : I18N[state.lang].outputCats;
+      const langPack = I18N[state.lang] || I18N.zh;
+      const list = type === 'intake' ? langPack.intakeCats : langPack.outputCats;
       const found = list.find(c => c.key === key);
       return found ? found.label : key;
     }
@@ -1175,48 +1460,98 @@ function formatTimeCell(v) {
 
     // =====================================================
     // Google Sheets Sync (Apps Script Web App)
+    // POST 是 no-cors（回應不透明），所以上傳後必須 GET 讀回確認，
+    // 確認紀錄 id（與 updatedAt）真的在試算表裡，才標記已同步。
     // =====================================================
-    async function pushToSheet(recordsArr) {
-      if (!state.sheetUrl || !state.sheetSecret) return false;
-      try {
-        await fetch(state.sheetUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ secret: state.sheetSecret, records: recordsArr })
-        });
-        return true;
-      } catch (e) {
-        return false;
-      }
+    async function fetchSheetRecords() {
+      const sep = state.sheetUrl.includes('?') ? '&' : '?';
+      const res = await fetch(state.sheetUrl + sep + 'secret=' + encodeURIComponent(state.sheetSecret), { method: 'GET' });
+      const json = await res.json();
+      if (!json || !json.ok || !Array.isArray(json.records)) throw new Error('pull failed');
+      return json.records.map(sanitizeRecord).filter(Boolean);
+    }
+
+    async function pushAndVerify(recordsArr, deleteIds) {
+      await fetch(state.sheetUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ secret: state.sheetSecret, records: recordsArr, deleteIds: deleteIds || [] })
+      });
+      const remote = await fetchSheetRecords();
+      const remoteById = new Map(remote.map(r => [r.id, r]));
+      const confirmedIds = recordsArr
+        .filter(r => {
+          const got = remoteById.get(r.id);
+          if (!got) return false;
+          if (r.updatedAt && got.updatedAt && got.updatedAt < r.updatedAt) return false;
+          return true;
+        })
+        .map(r => r.id);
+      const confirmedDeleteIds = (deleteIds || []).filter(id => !remoteById.has(id));
+      return { confirmedIds, confirmedDeleteIds, remote };
+    }
+
+    // 同步所有待同步紀錄與待刪除；回傳 {confirmed, total}
+    async function syncPendingInternal() {
+      const pending = state.records.filter(r => !r.synced && !r.sample);
+      const deleteIds = state.pendingDeletes.map(d => d.id);
+      const total = pending.length + deleteIds.length;
+      if (!total) return { confirmed: 0, total: 0 };
+      const result = await pushAndVerify(pending, deleteIds);
+      const confirmedSet = new Set(result.confirmedIds);
+      state.records.forEach(r => { if (confirmedSet.has(r.id)) r.synced = true; });
+      const confirmedDeleteSet = new Set(result.confirmedDeleteIds);
+      state.pendingDeletes = state.pendingDeletes.filter(d => !confirmedDeleteSet.has(d.id));
+      saveState();
+      return { confirmed: result.confirmedIds.length + result.confirmedDeleteIds.length, total };
+    }
+
+    function mergeRemoteRecords(remote) {
+      const sheetKey = sheetKeyOf(state.sheetUrl);
+      const sameSheet = state.lastPullSheetKey !== '' && state.lastPullSheetKey === sheetKey;
+      const pendingDeleteIds = new Set(state.pendingDeletes.map(d => d.id));
+      const remoteById = new Map();
+      remote.forEach(r => { if (!pendingDeleteIds.has(r.id)) remoteById.set(r.id, { ...r, synced: true, sample: false }); });
+      const localById = new Map(state.records.filter(r => !r.sample).map(r => [r.id, r]));
+      const merged = [];
+      // 本機紀錄：待同步的本機編輯優先，不被試算表舊版覆蓋。
+      state.records.forEach(local => {
+        if (local.sample) return;
+        const got = remoteById.get(local.id);
+        if (!local.synced) {
+          merged.push(local);
+        } else if (got) {
+          merged.push(got);
+        } else if (!sameSheet) {
+          // 換了新的（可能空白的）試算表時，不要把本機已同步紀錄清掉。
+          merged.push(local);
+        }
+        // sameSheet 且遠端已消失 = 其他裝置已刪除，跟著刪除。
+      });
+      remoteById.forEach((got, id) => {
+        if (!localById.has(id)) merged.push(got);
+      });
+      state.records = merged;
+      state.lastPullSheetKey = sheetKey;
     }
 
     async function pullFromSheet() {
-      if (!state.sheetUrl) {
-        showToast(t('toastNoUrl'), 'warn');
-        return;
-      }
-      if (!state.sheetSecret) {
-        showToast(t('toastNoSecret'), 'warn');
-        return;
-      }
+      if (state.sampleMode) { showToast(t('toastSampleModeBlocked'), 'warn'); return; }
+      if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
+      if (!state.sheetSecret) { showToast(t('toastNoSecret'), 'warn'); return; }
+      if (syncBusy) return;
+      setSyncBusy(true);
       try {
-        const sep = state.sheetUrl.includes('?') ? '&' : '?';
-        const res = await fetch(state.sheetUrl + sep + 'secret=' + encodeURIComponent(state.sheetSecret), { method: 'GET' });
-        const json = await res.json();
-        if (json && json.ok && Array.isArray(json.records)) {
-          const map = new Map();
-          state.records.forEach(r => map.set(r.id, r));
-          json.records.forEach(r => map.set(r.id || `gs_${r.date}_${r.time}_${Math.random()}`, { ...r, synced: true }));
-          state.records = Array.from(map.values());
-          saveState();
-          renderAll();
-          showToast(t('toastPulledN').replace('{n}', json.records.length));
-        } else {
-          showToast(t('toastPullFail'), 'error');
-        }
+        const remote = await fetchSheetRecords();
+        mergeRemoteRecords(remote);
+        saveState();
+        renderAll();
+        showToast(t('toastPulledN').replace('{n}', remote.length));
       } catch (e) {
         showToast(t('toastPullFail'), 'error');
+      } finally {
+        setSyncBusy(false);
       }
     }
 
@@ -1248,13 +1583,13 @@ function formatTimeCell(v) {
     }
 
     function updateSyncStatusUI() {
-      const pendingCount = state.records.filter(r => !r.synced).length;
+      const pending = pendingCount();
       const dot = document.getElementById('syncDot');
       const label = document.getElementById('syncLabel');
       const pill = document.getElementById('sheetStatusPill');
       if (state.sheetUrl && state.sheetSecret) {
-        dot.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${pendingCount ? 'bg-amber-500' : 'bg-emerald-500'}"></span><span>${pendingCount ? pendingCount + t('syncPending') : t('syncConnected')}</span>`;
-        dot.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 cursor-pointer ${pendingCount ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`;
+        dot.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${pending ? 'bg-amber-500' : 'bg-emerald-500'}"></span><span>${pending ? pending + t('syncPending') : t('syncConnected')}</span>`;
+        dot.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 cursor-pointer ${pending ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`;
         pill.textContent = t('sheetStatusOn');
         pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 shrink-0';
       } else {
@@ -1296,6 +1631,7 @@ function formatTimeCell(v) {
     }
 
     function switchTab(tab) {
+      if (!['log', 'dashboard', 'history', 'settings'].includes(tab)) tab = 'log';
       state.activeTab = tab;
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`tab-${tab}`).classList.remove('hidden');
@@ -1323,6 +1659,7 @@ function formatTimeCell(v) {
     }
 
     function switchType(type) {
+      if (!RECORD_TYPES.includes(type)) type = 'intake';
       state.activeType = type;
       const borderColors = {
         intake: 'border-teal-600 bg-teal-50/60 text-teal-900',
@@ -1551,7 +1888,9 @@ function formatTimeCell(v) {
           mainVal = `SpO2 ${r.spo2}%`;
           subVal = r.temp ? `${r.temp}°C` : t('typeSpO2');
         }
-        const syncBadge = r.synced
+        const syncBadge = r.sample
+          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-violet-50 text-violet-700">${t('sampleTag')}</span>`
+          : r.synced
           ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">${t('syncedTag')}</span>`
           : `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${t('pendingTag')}</span>`;
 
@@ -1572,7 +1911,10 @@ function formatTimeCell(v) {
                 ${r.notes ? `<span class="text-slate-700">· ${escapeHtml(r.notes)}</span>` : ''}
               </div>
             </div>
-            <button type="button" data-del-id="${escapeHtml(r.id || '')}" class="del-btn w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0 transition" aria-label="Delete">
+            <button type="button" data-edit-id="${escapeHtml(r.id || '')}" class="edit-btn w-9 h-9 rounded-xl text-slate-400 hover:text-teal-700 hover:bg-teal-50 flex items-center justify-center shrink-0 transition" aria-label="${escapeHtml(t('ariaEdit'))}">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-del-id="${escapeHtml(r.id || '')}" class="del-btn w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0 transition" aria-label="${escapeHtml(t('ariaDelete'))}">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
           </div>
@@ -1586,7 +1928,9 @@ function formatTimeCell(v) {
     }
 
     function renderAll() {
+      document.getElementById('sampleBanner').classList.toggle('hidden', !state.sampleMode);
       applyLanguage();
+      updateEditUI();
       renderMiniStats();
       switchType(state.activeType);
       if (state.activeTab === 'dashboard') renderDashboard();
@@ -1595,28 +1939,152 @@ function formatTimeCell(v) {
     }
 
     // =====================================================
-    // Export CSV
+    // Export CSV / JSON Backup
     // =====================================================
+    function csvCell(v) {
+      let text = String(v ?? '');
+      // 防 CSV 公式注入：自由文字以 = + - @ 開頭時加單引號前綴。
+      if (/^\s*[=+\-@\t\r]/.test(text)) text = "'" + text;
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+    function downloadBlob(content, type, filename) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
     function exportCsv() {
-      const headers = ['ID','Date','Time','Type','Intake_mL','Intake_Category','Output_mL','Output_Category','BP_Sys','BP_Dia','Pulse','SpO2','Temp','Caregiver','Notes','Language'];
-      const rows = sortRecordsDesc(state.records).map(r => [
+      const headers = ['ID','Date','Time','Type','Intake_mL','Intake_Category','Output_mL','Output_Category','BP_Sys','BP_Dia','Pulse','SpO2','Temp','Caregiver','Notes','Language','UpdatedAt'];
+      const rows = sortRecordsDesc(state.records.filter(r => !r.sample)).map(r => [
         r.id, r.date, r.time, r.type,
         r.intakeMl ?? '', r.intakeCat || '',
         r.outputMl ?? '', r.outputCat || '',
         r.sys ?? '', r.dia ?? '', r.pulse ?? '',
         r.spo2 ?? '', r.temp ?? '',
-        r.caregiver || '', r.notes || '', r.lang || ''
-      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+        r.caregiver || '', r.notes || '', r.lang || '', r.updatedAt || ''
+      ].map(csvCell).join(','));
       const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `eldercare_records_${getDateStr()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      downloadBlob(csv, 'text/csv;charset=utf-8;', `eldercare_records_${getDateStr()}.csv`);
+    }
+
+    function exportJsonBackup() {
+      const backup = {
+        app: 'eldercare-log',
+        schemaVersion: SCHEMA_VERSION,
+        exportedAt: new Date().toISOString(),
+        elderName: state.elderName,
+        caregiver: state.caregiver,
+        records: state.records.filter(r => !r.sample),
+        pendingDeletes: state.pendingDeletes
+        // 刻意不包含 sheetUrl 與 sheetSecret。
+      };
+      downloadBlob(JSON.stringify(backup, null, 2), 'application/json;charset=utf-8;', `eldercare_backup_${getDateStr()}.json`);
+    }
+
+    function importJsonBackup(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        let parsed;
+        try {
+          parsed = JSON.parse(String(reader.result || ''));
+        } catch (e) {
+          showToast(t('toastImportInvalid'), 'error');
+          return;
+        }
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.records)) {
+          showToast(t('toastImportInvalid'), 'error');
+          return;
+        }
+        const imported = parsed.records.map(sanitizeRecord).filter(r => r && !r.sample);
+        const importedDeletes = sanitizePendingDeletes(parsed.pendingDeletes);
+        openConfirm(t('importTitle'), t('importBody').replace('{n}', imported.length), () => {
+          const localById = new Map(state.records.map(r => [r.id, r]));
+          imported.forEach(imp => {
+            const local = localById.get(imp.id);
+            if (!local) {
+              localById.set(imp.id, { ...imp, synced: false });
+            } else if (!local.sample && (imp.updatedAt || '') > (local.updatedAt || '')) {
+              localById.set(imp.id, { ...imp, synced: false });
+            }
+          });
+          const deleteMap = new Map(state.pendingDeletes.map(d => [d.id, d]));
+          importedDeletes.forEach(d => deleteMap.set(d.id, d));
+          state.pendingDeletes = Array.from(deleteMap.values());
+          const deleteIds = new Set(state.pendingDeletes.map(d => d.id));
+          state.records = Array.from(localById.values()).filter(r => !deleteIds.has(r.id));
+          if (typeof parsed.elderName === 'string' && parsed.elderName.trim()) state.elderName = parsed.elderName.slice(0, 80);
+          if (typeof parsed.caregiver === 'string') state.caregiver = parsed.caregiver.slice(0, 80);
+          state.sampleMode = false;
+          cancelEdit();
+          saveState();
+          renderAll();
+          showToast(t('toastImportedN').replace('{n}', imported.length));
+        });
+      };
+      reader.onerror = () => showToast(t('toastImportInvalid'), 'error');
+      reader.readAsText(file);
+    }
+
+    // =====================================================
+    // Edit Mode
+    // =====================================================
+    function updateEditUI() {
+      const banner = document.getElementById('editingBanner');
+      const label = document.getElementById('saveBtnLabel');
+      if (!banner || !label) return;
+      banner.classList.toggle('hidden', !editingId);
+      label.textContent = editingId ? t('btnSaveEdit') : t('btnSave');
+    }
+    function clearValueFields() {
+      ['inputIntakeMl', 'inputOutputMl', 'inputSys', 'inputDia', 'inputPulse', 'inputSpO2', 'inputTemp', 'inputNotes'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      updateBpFeedback();
+      updateSpo2Feedback();
+    }
+    function startEdit(id) {
+      const rec = state.records.find(r => r.id === id);
+      if (!rec) return;
+      editingId = id;
+      switchTab('log');
+      switchType(rec.type);
+      document.getElementById('inputDate').value = rec.date;
+      document.getElementById('inputTime').value = rec.time;
+      document.getElementById('inputCaregiver').value = rec.caregiver || '';
+      document.getElementById('inputNotes').value = rec.notes || '';
+      if (rec.type === 'intake') {
+        state.intakeCat = rec.intakeCat || 'water';
+        document.getElementById('inputIntakeMl').value = rec.intakeMl ?? '';
+      } else if (rec.type === 'output') {
+        state.outputCat = rec.outputCat || 'urine';
+        document.getElementById('inputOutputMl').value = rec.outputMl ?? '';
+      } else if (rec.type === 'bp') {
+        document.getElementById('inputSys').value = rec.sys ?? '';
+        document.getElementById('inputDia').value = rec.dia ?? '';
+        document.getElementById('inputPulse').value = rec.pulse ?? '';
+      } else if (rec.type === 'spo2') {
+        document.getElementById('inputSpO2').value = rec.spo2 ?? '';
+        document.getElementById('inputTemp').value = rec.temp ?? '';
+      }
+      renderCategoryChips();
+      updateBpFeedback();
+      updateSpo2Feedback();
+      updateEditUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function cancelEdit() {
+      editingId = null;
+      const dateEl = document.getElementById('inputDate');
+      const timeEl = document.getElementById('inputTime');
+      if (dateEl) dateEl.value = getDateStr();
+      if (timeEl) timeEl.value = getTimeStr();
+      if (document.getElementById('inputNotes')) clearValueFields();
+      updateEditUI();
     }
 
     // =====================================================
@@ -1674,15 +2142,43 @@ function formatTimeCell(v) {
           inp.value = inp.value ? `${inp.value}, ${qnote.dataset.qnote}` : qnote.dataset.qnote;
           return;
         }
+        const edit = e.target.closest('.edit-btn');
+        if (edit) {
+          startEdit(edit.dataset.editId);
+          return;
+        }
         const del = e.target.closest('.del-btn');
         if (del) {
           const id = del.dataset.delId;
-          openConfirm(t('delTitle'), t('delBody'), () => {
+          openConfirm(t('delTitle'), t('delBody'), async () => {
+            const target = state.records.find(r => r.id === id);
             state.records = state.records.filter(r => r.id !== id);
+            if (editingId === id) cancelEdit();
+            if (target && !target.sample && !state.pendingDeletes.some(d => d.id === id)) {
+              state.pendingDeletes.push({ id, deletedAt: new Date().toISOString() });
+            }
             saveState();
             renderMiniStats();
             renderHistory();
             updateSyncStatusUI();
+            if (target && target.sample) {
+              showToast(t('toastDeleted'));
+            } else if (state.sheetUrl && state.sheetSecret && !state.sampleMode && !syncBusy) {
+              setSyncBusy(true);
+              try {
+                const result = await syncPendingInternal();
+                renderHistory();
+                updateSyncStatusUI();
+                showToast(result.confirmed >= result.total ? t('toastDeleted') : t('toastDeletePending'),
+                  result.confirmed >= result.total ? 'ok' : 'warn');
+              } catch (err) {
+                showToast(t('toastDeletePending'), 'warn');
+              } finally {
+                setSyncBusy(false);
+              }
+            } else {
+              showToast(t('toastDeletePending'), 'warn');
+            }
           });
         }
       });
@@ -1692,38 +2188,44 @@ function formatTimeCell(v) {
       document.getElementById('inputSpO2').addEventListener('input', updateSpo2Feedback);
 
       // Submit Form
+      document.getElementById('cancelEditBtn').addEventListener('click', cancelEdit);
       document.getElementById('careForm').addEventListener('submit', async e => {
         e.preventDefault();
+        if (syncBusy) return;
         const date = document.getElementById('inputDate').value || getDateStr();
         const time = document.getElementById('inputTime').value || getTimeStr();
         const caregiver = document.getElementById('inputCaregiver').value.trim();
         const notes = document.getElementById('inputNotes').value.trim();
+        const existing = editingId ? state.records.find(r => r.id === editingId) : null;
+        const nowIso = new Date().toISOString();
 
         const rec = {
-          id: 'r_' + Date.now(),
-          timestamp: new Date().toISOString(),
+          id: existing ? existing.id : newRecordId(),
+          timestamp: existing ? existing.timestamp : nowIso,
+          updatedAt: nowIso,
           date, time,
           type: state.activeType,
           caregiver, notes,
           lang: state.lang,
-          synced: false
+          synced: false,
+          sample: state.sampleMode || (existing ? existing.sample === true : false)
         };
 
         if (state.activeType === 'intake') {
           const ml = Number(document.getElementById('inputIntakeMl').value);
-          if (!ml || ml <= 0) { showToast(t('toastInvalidVal'), 'warn'); return; }
+          if (!ml || ml <= 0 || ml > 3000) { showToast(t('toastInvalidVal'), 'warn'); return; }
           rec.intakeMl = ml;
           rec.intakeCat = state.intakeCat;
         } else if (state.activeType === 'output') {
           const ml = Number(document.getElementById('inputOutputMl').value);
-          if (!ml || ml <= 0) { showToast(t('toastInvalidVal'), 'warn'); return; }
+          if (!ml || ml <= 0 || ml > 3000) { showToast(t('toastInvalidVal'), 'warn'); return; }
           rec.outputMl = ml;
           rec.outputCat = state.outputCat;
         } else if (state.activeType === 'bp') {
           const sys = Number(document.getElementById('inputSys').value);
           const dia = Number(document.getElementById('inputDia').value);
           const pulse = document.getElementById('inputPulse').value;
-          if (!sys || !dia) { showToast(t('toastInvalidVal'), 'warn'); return; }
+          if (!sys || !dia || sys < 50 || sys > 260 || dia < 30 || dia > 160) { showToast(t('toastInvalidVal'), 'warn'); return; }
           rec.sys = sys;
           rec.dia = dia;
           rec.pulse = pulse ? Number(pulse) : null;
@@ -1736,32 +2238,42 @@ function formatTimeCell(v) {
         }
 
         if (caregiver) state.caregiver = caregiver;
-        state.records.unshift(rec);
+        if (existing) {
+          state.records = state.records.map(r => r.id === existing.id ? rec : r);
+        } else {
+          state.records.unshift(rec);
+        }
+        editingId = null;
         saveState();
-
-        // Clear value fields & refresh clock
-        ['inputIntakeMl', 'inputOutputMl', 'inputSys', 'inputDia', 'inputPulse', 'inputSpO2', 'inputTemp', 'inputNotes'].forEach(id => {
-          document.getElementById(id).value = '';
-        });
+        clearValueFields();
+        document.getElementById('inputDate').value = getDateStr();
         document.getElementById('inputTime').value = getTimeStr();
-        updateBpFeedback();
-        updateSpo2Feedback();
+        updateEditUI();
+        renderMiniStats();
+        updateSyncStatusUI();
 
-        if (state.sheetUrl && state.sheetSecret) {
-          const ok = await pushToSheet([rec]);
-          if (ok) {
-            rec.synced = true;
-            saveState();
-            showToast(t('toastSavedSynced'));
-          } else {
+        if (rec.sample) {
+          showToast(t('toastSaved'));
+          return;
+        }
+        if (state.sheetUrl && state.sheetSecret && !state.sampleMode) {
+          setSyncBusy(true);
+          try {
+            const result = await syncPendingInternal();
+            const thisConfirmed = state.records.find(r => r.id === rec.id)?.synced === true;
+            showToast(thisConfirmed ? t('toastSavedSynced') : t('toastSyncFail'),
+              thisConfirmed ? 'ok' : 'warn');
+            if (result.confirmed < result.total && thisConfirmed) showToast(t('toastSyncPartial'), 'warn');
+          } catch (err) {
             showToast(t('toastSyncFail'), 'warn');
+          } finally {
+            setSyncBusy(false);
+            renderMiniStats();
+            updateSyncStatusUI();
           }
         } else {
           showToast(t('toastSaved'));
         }
-
-        renderMiniStats();
-        updateSyncStatusUI();
       });
 
       // Dashboard & History filters
@@ -1800,34 +2312,56 @@ function formatTimeCell(v) {
       });
 
       document.getElementById('syncNowBtn').addEventListener('click', async () => {
+        if (state.sampleMode) { showToast(t('toastSampleModeBlocked'), 'warn'); return; }
         if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
         if (!state.sheetSecret) { showToast(t('toastNoSecret'), 'warn'); return; }
-        const pending = state.records.filter(r => !r.synced);
-        if (!pending.length) { showToast(t('toastNoPending')); return; }
-        const ok = await pushToSheet(pending);
-        if (ok) {
-          pending.forEach(r => { r.synced = true; });
-          saveState();
+        if (syncBusy) return;
+        if (!pendingCount()) { showToast(t('toastNoPending')); return; }
+        setSyncBusy(true);
+        try {
+          const result = await syncPendingInternal();
           updateSyncStatusUI();
-          showToast(t('toastSyncedN').replace('{n}', pending.length));
-        } else {
+          if (result.confirmed >= result.total) {
+            showToast(t('toastSyncedN').replace('{n}', result.confirmed));
+          } else {
+            showToast(t('toastSyncPartial'), 'warn');
+          }
+        } catch (err) {
           showToast(t('toastSyncFail'), 'error');
+        } finally {
+          setSyncBusy(false);
         }
       });
 
       document.getElementById('pullSheetBtn').addEventListener('click', pullFromSheet);
       document.getElementById('copyGasBtn').addEventListener('click', () => copyText(GAS_CODE));
 
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJsonBackup);
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        document.getElementById('importJsonFile').click();
+      });
+      document.getElementById('importJsonFile').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (file) importJsonBackup(file);
+      });
+
       document.getElementById('loadSampleBtn').addEventListener('click', () => {
-        state.records = buildSampleRecords();
-        saveState();
-        renderAll();
-        showToast(t('toastSampleLoaded'));
+        openConfirm(t('sampleLoadTitle'), t('sampleLoadBody'), () => {
+          cancelEdit();
+          state.records = buildSampleRecords();
+          state.sampleMode = true;
+          saveState();
+          renderAll();
+          showToast(t('toastSampleLoaded'));
+        });
       });
 
       document.getElementById('clearAllBtn').addEventListener('click', () => {
         openConfirm(t('clearAllTitle'), t('clearAllBody'), () => {
+          cancelEdit();
           state.records = [];
+          state.sampleMode = false;
           saveState();
           renderAll();
           showToast(t('toastCleared'));
@@ -1843,8 +2377,9 @@ function formatTimeCell(v) {
       });
 
       renderAll();
-      switchTab('log');
-      if (state.sheetUrl && state.sheetSecret) {
+      switchTab(state.activeTab || 'log');
+      if (storageRecovered) showToast(t('toastStorageRecovered'), 'warn');
+      if (state.sheetUrl && state.sheetSecret && !state.sampleMode) {
         pullFromSheet();
       }
     }
