@@ -33,6 +33,7 @@
     @media (min-width: 640px) { .safe-pb { padding-bottom: 2.5rem; } }
     input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; }
     input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+    input[type="time"] { display: flex; align-items: center; }
     .date-wrap { position: relative; min-width: 0; }
     .date-wrap input[type="date"] { color: transparent; }
     .date-wrap input[type="date"]::-webkit-date-and-time-value { color: transparent; }
@@ -115,7 +116,7 @@
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 safe-pb">
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 pt-5 safe-pb">
     <div id="sampleBanner" class="hidden mb-5 rounded-2xl bg-violet-50 border border-violet-200 px-4 py-3 text-sm font-semibold text-violet-800" data-i18n="sampleBanner">範例模式：這些是示範資料，不會同步到 Google Sheet，也不會混入正式紀錄。清空本機資料可離開範例模式。</div>
 
     <!-- TAB 1: QUICK LOG -->
