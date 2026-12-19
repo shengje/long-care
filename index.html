@@ -29,9 +29,10 @@
       -webkit-tap-highlight-color: transparent;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    .safe-pb { padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px)); }
+    .safe-pb { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
     @media (min-width: 640px) { .safe-pb { padding-bottom: 2.5rem; } }
-    input[type="date"], input[type="time"] { min-width: 0; max-width: 100%; }
+    input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; }
+    input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     .date-wrap { position: relative; min-width: 0; }
     .date-wrap input[type="date"] { color: transparent; }
     .date-wrap input[type="date"]::-webkit-date-and-time-value { color: transparent; }
