@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>長輩照護紀錄 | ElderCare Log | Catatan Perawatan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f3f7f6;
+      color: #162422;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .safe-pb { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+    .nav-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .card-shadow { box-shadow: 0 2px 12px rgba(15, 76, 68, 0.06); }
+    .active-tab-desktop {
+      background-color: #0f766e;
+      color: #ffffff;
+    }
+    .active-tab-mobile {
+      color: #0f766e;
+    }
+    .active-tab-mobile .icon-pill {
+      background-color: #ccfbf1;
+    }
+    .preset-btn:active, .primary-btn:active, .type-card:active {
+      transform: scale(0.97);
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim { animation: fadeInUp 0.25s ease-out; }
+    /* Subtle scrollbar for code block */
+    pre::-webkit-scrollbar { height: 6px; width: 6px; }
+    pre::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-teal-100">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 id="hdrTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">長輩照護紀錄</h1>
+            <span id="syncDot" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0 cursor-pointer" title="Sync status">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span id="syncLabel">本機模式</span>
+            </span>
+          </div>
+          <p id="hdrElder" class="text-xs text-slate-500 truncate">長輩：王阿嬤</p>
+        </div>
+      </div>
+
+      <!-- Language Switcher -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0" role="group" aria-label="Language switcher">
+        <button data-lang="zh" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all">中文</button>
+        <button data-lang="en" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all">EN</button>
+        <button data-lang="id" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all">ID</button>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <nav class="hidden sm:block border-t border-slate-100 bg-white">
+      <div class="max-w-4xl mx-auto px-4 py-2 flex items-center gap-2">
+        <button data-tab="log" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span data-i18n="navLog">快速記錄</span>
+        </button>
+        <button data-tab="dashboard" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span data-i18n="navDashboard">今日總覽</span>
+        </button>
+        <button data-tab="history" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span data-i18n="navHistory">記錄明細</span>
+        </button>
+        <button data-tab="settings" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ml-auto">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span data-i18n="navSettings">試算表設定</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 safe-pb">
+
+    <!-- TAB 1: QUICK LOG -->
+    <section id="tab-log" class="tab-panel space-y-5">
+      <!-- Today mini summary bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-3.5 border border-teal-100 card-shadow">
+          <div class="flex items-center gap-1.5 text-teal-700 text-xs font-medium">
+            <i data-lucide="cup-soda" class="w-3.5 h-3.5"></i>
+            <span data-i18n="miniIntake">今日攝入</span>
+          </div>
+          <div class="mt-1 text-xl font-bold tabular-nums text-slate-900"><span id="miniIntakeVal">0</span> <span class="text-xs font-normal text-slate-500">mL</span></div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-amber-100 card-shadow">
+          <div class="flex items-center gap-1.5 text-amber-700 text-xs font-medium">
+            <i data-lucide="droplets" class="w-3.5 h-3.5"></i>
+            <span data-i18n="miniOutput">今日排出</span>
+          </div>
+          <div class="mt-1 text-xl font-bold tabular-nums text-slate-900"><span id="miniOutputVal">0</span> <span class="text-xs font-normal text-slate-500">mL</span></div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-rose-100 card-shadow">
+          <div class="flex items-center gap-1.5 text-rose-600 text-xs font-medium">
+            <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i>
+            <span data-i18n="miniBP">最新血壓</span>
+          </div>
+          <div class="mt-1 text-xl font-bold tabular-nums text-slate-900" id="miniBPVal">--/--</div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-sky-100 card-shadow">
+          <div class="flex items-center gap-1.5 text-sky-600 text-xs font-medium">
+            <i data-lucide="wind" class="w-3.5 h-3.5"></i>
+            <span data-i18n="miniSpO2">最新血氧</span>
+          </div>
+          <div class="mt-1 text-xl font-bold tabular-nums text-slate-900" id="miniSpO2Val">--%</div>
+        </div>
+      </div>
+
+      <!-- Record Type Selector -->
+      <div>
+        <h2 class="text-sm font-semibold text-slate-600 mb-2.5" data-i18n="selectType">請選擇要記錄的項目</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button type="button" data-type="intake" class="type-card flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border-2 transition-all bg-white">
+            <div class="w-11 h-11 rounded-full bg-teal-50 text-teal-700 flex items-center justify-center">
+              <i data-lucide="cup-soda" class="w-6 h-6"></i>
+            </div>
+            <span class="font-bold text-sm" data-i18n="typeIntake">攝入量</span>
+          </button>
+          <button type="button" data-type="output" class="type-card flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border-2 transition-all bg-white">
+            <div class="w-11 h-11 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center">
+              <i data-lucide="droplets" class="w-6 h-6"></i>
+            </div>
+            <span class="font-bold text-sm" data-i18n="typeOutput">排出量</span>
+          </button>
+          <button type="button" data-type="bp" class="type-card flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border-2 transition-all bg-white">
+            <div class="w-11 h-11 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+              <i data-lucide="activity" class="w-6 h-6"></i>
+            </div>
+            <span class="font-bold text-sm" data-i18n="typeBP">血壓 / 心率</span>
+          </button>
+          <button type="button" data-type="spo2" class="type-card flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border-2 transition-all bg-white">
+            <div class="w-11 h-11 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="wind" class="w-6 h-6"></i>
+            </div>
+            <span class="font-bold text-sm" data-i18n="typeSpO2">血氧 / 體溫</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Entry Form Card -->
+      <form id="careForm" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 card-shadow space-y-5">
+        <!-- Date & Time Row -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputDate" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelDate">日期</label>
+            <input type="date" id="inputDate" required class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
+          </div>
+          <div>
+            <label for="inputTime" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelTime">時間</label>
+            <input type="time" id="inputTime" required class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
+          </div>
+        </div>
+
+        <!-- INTAKE Fields -->
+        <div id="fields-intake" class="type-fields space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelIntakeCat">攝入種類</label>
+            <div id="intakeCatChips" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div>
+            <label for="inputIntakeMl" class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelAmountMl">數量 (mL)</label>
+            <div class="flex items-center gap-3">
+              <input type="number" id="inputIntakeMl" min="0" max="3000" step="10" placeholder="200" class="flex-1 h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-teal-800 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
+              <span class="text-base font-semibold text-slate-500">mL</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2 mt-2.5">
+              <button type="button" data-target="inputIntakeMl" data-val="50" class="preset-btn h-11 rounded-xl bg-teal-50 text-teal-800 font-bold text-sm hover:bg-teal-100 transition">+50</button>
+              <button type="button" data-target="inputIntakeMl" data-val="100" class="preset-btn h-11 rounded-xl bg-teal-50 text-teal-800 font-bold text-sm hover:bg-teal-100 transition">+100</button>
+              <button type="button" data-target="inputIntakeMl" data-val="150" class="preset-btn h-11 rounded-xl bg-teal-50 text-teal-800 font-bold text-sm hover:bg-teal-100 transition">+150</button>
+              <button type="button" data-target="inputIntakeMl" data-val="200" class="preset-btn h-11 rounded-xl bg-teal-50 text-teal-800 font-bold text-sm hover:bg-teal-100 transition">+200</button>
+              <button type="button" data-target="inputIntakeMl" data-val="300" class="preset-btn h-11 rounded-xl bg-teal-50 text-teal-800 font-bold text-sm hover:bg-teal-100 transition">+300</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OUTPUT Fields -->
+        <div id="fields-output" class="type-fields space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelOutputCat">排出種類</label>
+            <div id="outputCatChips" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div>
+            <label for="inputOutputMl" class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelAmountMl">數量 (mL)</label>
+            <div class="flex items-center gap-3">
+              <input type="number" id="inputOutputMl" min="0" max="3000" step="10" placeholder="250" class="flex-1 h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-amber-800 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-100 outline-none" />
+              <span class="text-base font-semibold text-slate-500">mL</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2 mt-2.5">
+              <button type="button" data-target="inputOutputMl" data-val="50" class="preset-btn h-11 rounded-xl bg-amber-50 text-amber-800 font-bold text-sm hover:bg-amber-100 transition">+50</button>
+              <button type="button" data-target="inputOutputMl" data-val="100" class="preset-btn h-11 rounded-xl bg-amber-50 text-amber-800 font-bold text-sm hover:bg-amber-100 transition">+100</button>
+              <button type="button" data-target="inputOutputMl" data-val="200" class="preset-btn h-11 rounded-xl bg-amber-50 text-amber-800 font-bold text-sm hover:bg-amber-100 transition">+200</button>
+              <button type="button" data-target="inputOutputMl" data-val="300" class="preset-btn h-11 rounded-xl bg-amber-50 text-amber-800 font-bold text-sm hover:bg-amber-100 transition">+300</button>
+              <button type="button" data-target="inputOutputMl" data-val="400" class="preset-btn h-11 rounded-xl bg-amber-50 text-amber-800 font-bold text-sm hover:bg-amber-100 transition">+400</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BP Fields -->
+        <div id="fields-bp" class="type-fields space-y-4 hidden">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="inputSys" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelSys">收縮壓 (高壓 mmHg)</label>
+              <input type="number" id="inputSys" min="50" max="260" placeholder="125" class="w-full h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-rose-700 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" />
+            </div>
+            <div>
+              <label for="inputDia" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelDia">舒張壓 (低壓 mmHg)</label>
+              <input type="number" id="inputDia" min="30" max="160" placeholder="78" class="w-full h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-rose-700 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" />
+            </div>
+            <div>
+              <label for="inputPulse" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelPulse">心跳 (bpm 選填)</label>
+              <input type="number" id="inputPulse" min="30" max="200" placeholder="72" class="w-full h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-slate-800 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" />
+            </div>
+          </div>
+          <div id="bpFeedback" class="hidden rounded-xl px-4 py-2.5 text-sm font-semibold"></div>
+        </div>
+
+        <!-- SpO2 Fields -->
+        <div id="fields-spo2" class="type-fields space-y-4 hidden">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="inputSpO2" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelSpO2">血氧濃度 SpO2 (%)</label>
+              <input type="number" id="inputSpO2" min="50" max="100" placeholder="97" class="w-full h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-sky-700 focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none" />
+            </div>
+            <div>
+              <label for="inputTemp" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelTemp">體溫 (°C 選填)</label>
+              <input type="number" id="inputTemp" min="34" max="42" step="0.1" placeholder="36.6" class="w-full h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-slate-800 focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none" />
+            </div>
+          </div>
+          <div id="spo2Feedback" class="hidden rounded-xl px-4 py-2.5 text-sm font-semibold"></div>
+        </div>
+
+        <!-- Caregiver & Quick Notes -->
+        <div class="pt-3 border-t border-slate-100 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="inputCaregiver" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelCaregiver">照護者姓名</label>
+              <input type="text" id="inputCaregiver" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
+            </div>
+            <div>
+              <label for="inputNotes" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelNotes">備註（選填）</label>
+              <input type="text" id="inputNotes" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="quickNoteChips"></div>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" id="saveBtn" class="primary-btn w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-base flex items-center justify-center gap-2 shadow-md transition-all">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          <span data-i18n="btnSave">儲存記錄</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- TAB 2: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold text-slate-900" data-i18n="dashTitle">健康與水分總覽</h2>
+        <div class="flex items-center gap-2">
+          <label for="dashDate" class="text-xs font-semibold text-slate-500" data-i18n="labelDate">日期</label>
+          <input type="date" id="dashDate" class="h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:border-teal-600 outline-none" />
+        </div>
+      </div>
+
+      <!-- Alert banner if vitals out of range -->
+      <div id="dashAlert" class="hidden rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800 flex items-start gap-2.5">
+        <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5 text-rose-600"></i>
+        <div id="dashAlertText"></div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-white rounded-2xl p-4 border border-teal-100 card-shadow">
+          <div class="text-xs font-semibold text-teal-700 flex items-center gap-1.5">
+            <i data-lucide="cup-soda" class="w-4 h-4"></i>
+            <span data-i18n="kpiIntake">總攝入量</span>
+          </div>
+          <div class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums text-slate-900"><span id="kpiIntakeVal">0</span><span class="text-sm font-medium text-slate-400 ml-1">mL</span></div>
+          <div class="mt-1 text-xs text-slate-500" id="kpiIntakeCount">0 筆記錄</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-amber-100 card-shadow">
+          <div class="text-xs font-semibold text-amber-700 flex items-center gap-1.5">
+            <i data-lucide="droplets" class="w-4 h-4"></i>
+            <span data-i18n="kpiOutput">總排出量</span>
+          </div>
+          <div class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums text-slate-900"><span id="kpiOutputVal">0</span><span class="text-sm font-medium text-slate-400 ml-1">mL</span></div>
+          <div class="mt-1 text-xs text-slate-500" id="kpiOutputCount">0 筆記錄</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 card-shadow">
+          <div class="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="scale" class="w-4 h-4"></i>
+            <span data-i18n="kpiBalance">水分平衡 (I−O)</span>
+          </div>
+          <div class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums" id="kpiBalanceVal">0</div>
+          <div class="mt-1 text-xs text-slate-500" id="kpiBalanceNote">--</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-rose-100 card-shadow">
+          <div class="text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+            <i data-lucide="heart-pulse" class="w-4 h-4"></i>
+            <span data-i18n="kpiVitals">最新生命徵象</span>
+          </div>
+          <div class="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-slate-900" id="kpiBPVal">--/--</div>
+          <div class="mt-1 text-xs font-medium text-sky-700" id="kpiSpO2Line">SpO2: --%</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 card-shadow">
+          <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+            <i data-lucide="bar-chart-2" class="w-4 h-4 text-teal-700"></i>
+            <span data-i18n="chartIOTitle">近 7 日攝入 / 排出對照 (mL)</span>
+          </h3>
+          <div class="relative h-64 w-full">
+            <canvas id="ioChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 card-shadow">
+          <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+            <i data-lucide="trending-up" class="w-4 h-4 text-rose-600"></i>
+            <span data-i18n="chartVitalsTitle">血壓與血氧趨勢</span>
+          </h3>
+          <div class="relative h-64 w-full">
+            <canvas id="vitalsChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORY -->
+    <section id="tab-history" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold text-slate-900" data-i18n="histTitle">歷史紀錄明細</h2>
+        <button type="button" id="exportCsvBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 card-shadow transition">
+          <i data-lucide="download" class="w-4 h-4 text-teal-700"></i>
+          <span data-i18n="btnExportCsv">匯出 CSV</span>
+        </button>
+      </div>
+
+      <!-- Filters -->
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-100 card-shadow flex flex-wrap items-center gap-2.5">
+        <select id="filterType" class="h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600">
+          <option value="all" data-i18n="filterAll">全部類型</option>
+          <option value="intake" data-i18n="typeIntake">攝入量</option>
+          <option value="output" data-i18n="typeOutput">排出量</option>
+          <option value="bp" data-i18n="typeBP">血壓 / 心率</option>
+          <option value="spo2" data-i18n="typeSpO2">血氧 / 體溫</option>
+        </select>
+        <input type="date" id="filterDate" class="h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600" />
+        <button type="button" id="clearFilterBtn" class="h-10 px-3 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition" data-i18n="btnClearFilter">清除篩選</button>
+        <span id="histCountBadge" class="ml-auto text-xs font-semibold text-slate-500 tabular-nums">0 筆</span>
+      </div>
+
+      <!-- Record List -->
+      <div id="historyList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 4: GOOGLE SHEETS SETTINGS -->
+    <section id="tab-settings" class="tab-panel hidden space-y-5">
+      <!-- Elder Profile -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 card-shadow space-y-4">
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="user-round" class="w-5 h-5 text-teal-700"></i>
+          <span data-i18n="setProfileTitle">長輩與照護者資料</span>
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgElderName" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelElderName">長輩稱呼 / 姓名</label>
+            <input type="text" id="cfgElderName" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-teal-600 outline-none" />
+          </div>
+          <div>
+            <label for="cfgCaregiver" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelDefaultCaregiver">預設照護者姓名</label>
+            <input type="text" id="cfgCaregiver" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-teal-600 outline-none" />
+          </div>
+        </div>
+        <button type="button" id="saveProfileBtn" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition" data-i18n="btnSaveProfile">儲存資料</button>
+      </div>
+
+      <!-- Google Sheet Backend Connection -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 card-shadow space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="table-2" class="w-5 h-5 text-emerald-600"></i>
+              <span data-i18n="setSheetTitle">Google Sheet 後端資料庫連接</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-1" data-i18n="setSheetDesc">貼上您的 Google Apps Script 網頁應用程式網址（Web App URL），每次儲存就會自動寫入 Google 試算表。</p>
+          </div>
+          <span id="sheetStatusPill" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 shrink-0">未連接</span>
+        </div>
+
+        <div>
+          <label for="cfgSheetUrl" class="block text-xs font-semibold text-slate-600 mb-1.5">Google Apps Script Web App URL</label>
+          <input type="url" id="cfgSheetUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono focus:bg-white focus:border-emerald-600 outline-none" />
+        </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          <button type="button" id="saveSheetUrlBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="link" class="w-4 h-4"></i>
+            <span data-i18n="btnSaveUrl">儲存網址</span>
+          </button>
+          <button type="button" id="syncNowBtn" class="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-sm font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+            <span data-i18n="btnSyncPending">同步未上傳資料</span>
+          </button>
+          <button type="button" id="pullSheetBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="download-cloud" class="w-4 h-4"></i>
+            <span data-i18n="btnPullSheet">從試算表讀取</span>
+          </button>
+        </div>
+
+        <!-- 3-step Setup Instructions -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
+          <h3 class="text-sm font-bold text-slate-800" data-i18n="guideTitle">3 步驟完成 Google Sheet 連接</h3>
+          <ol class="list-decimal list-inside text-xs sm:text-sm text-slate-600 space-y-1.5">
+            <li data-i18n="guideStep1">開啟您的 Google 試算表 → 點選上方選單「擴充功能」→「Apps Script」。</li>
+            <li data-i18n="guideStep2">將下方程式碼完整貼入取代原本內容，按下儲存（Ctrl+S）。</li>
+            <li data-i18n="guideStep3">點選右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」，執行身分選「我」，誰可以存取選「所有人」，完成後複製網址貼到上方。</li>
+          </ol>
+          <div class="pt-2">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-mono font-semibold text-slate-500">Code.gs</span>
+              <button type="button" id="copyGasBtn" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span data-i18n="btnCopyCode">複製程式碼</span>
+              </button>
+            </div>
+            <pre id="gasCodeBlock" class="bg-slate-900 text-slate-100 text-[11px] leading-relaxed p-3.5 rounded-xl overflow-x-auto max-h-60 font-mono"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Management -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-100 card-shadow flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-800" data-i18n="dataMgmtTitle">示範資料管理</h3>
+          <p class="text-xs text-slate-500" data-i18n="dataMgmtDesc">可重新載入 3 日範例資料，或清空本機紀錄重新開始。</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="loadSampleBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" data-i18n="btnLoadSample">載入範例資料</button>
+          <button type="button" id="clearAllBtn" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition" data-i18n="btnClearAll">清空本機資料</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 nav-bottom">
+    <div class="grid grid-cols-4 h-16">
+      <button data-tab="log" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="plus-circle" class="w-5 h-5"></i></span>
+        <span data-i18n="navLogShort">記錄</span>
+      </button>
+      <button data-tab="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="bar-chart-3" class="w-5 h-5"></i></span>
+        <span data-i18n="navDashShort">總覽</span>
+      </button>
+      <button data-tab="history" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="clipboard-list" class="w-5 h-5"></i></span>
+        <span data-i18n="navHistShort">明細</span>
+      </button>
+      <button data-tab="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="settings" class="w-5 h-5"></i></span>
+        <span data-i18n="navSetShort">設定</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center w-full max-w-sm px-4"></div>
+
+  <!-- In-page Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 id="modalTitle" class="text-base font-bold text-slate-900">確認刪除</h3>
+      <p id="modalBody" class="text-sm text-slate-600">確定要刪除這筆記錄嗎？</p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="modalCancel" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700">取消</button>
+        <button type="button" id="modalConfirm" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-semibold text-white">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =====================================================
+    // Google Apps Script Template (Code.gs)
+    // =====================================================
+    const GAS_CODE = `const SHEET_NAME = 'Records';
+const HEADERS = [
+  'ID', 'Timestamp', 'Date', 'Time', 'Type',
+  'Intake_mL', 'Intake_Category', 'Output_mL', 'Output_Category',
+  'BP_Sys', 'BP_Dia', 'Pulse', 'SpO2', 'Temp',
+  'Caregiver', 'Notes', 'Language'
+];
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.getSheets()[0];
+    sheet.setName(SHEET_NAME);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(HEADERS);
+  }
+  return sheet;
+}
+
+function doPost(e) {
+  try {
+    const sheet = getOrCreateSheet();
+    const body = JSON.parse(e.postData.contents);
+    const rows = Array.isArray(body.records) ? body.records : [body];
+    rows.forEach(r => {
+      sheet.appendRow([
+        r.id || '', r.timestamp || new Date().toISOString(),
+        r.date || '', r.time || '', r.type || '',
+        r.intakeMl ?? '', r.intakeCat || '',
+        r.outputMl ?? '', r.outputCat || '',
+        r.sys ?? '', r.dia ?? '', r.pulse ?? '',
+        r.spo2 ?? '', r.temp ?? '',
+        r.caregiver || '', r.notes || '', r.lang || ''
+      ]);
+    });
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, added: rows.length }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet() {
+  try {
+    const sheet = getOrCreateSheet();
+    const values = sheet.getDataRange().getValues();
+    if (values.length <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, records: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    const data = values.slice(1).map(row => ({
+      id: String(row[0] || ''),
+      timestamp: String(row[1] || ''),
+      date: formatDateCell(row[2]),
+      time: formatTimeCell(row[3]),
+      type: String(row[4] || ''),
+      intakeMl: row[5] === '' ? null : Number(row[5]),
+      intakeCat: String(row[6] || ''),
+      outputMl: row[7] === '' ? null : Number(row[7]),
+      outputCat: String(row[8] || ''),
+      sys: row[9] === '' ? null : Number(row[9]),
+      dia: row[10] === '' ? null : Number(row[10]),
+      pulse: row[11] === '' ? null : Number(row[11]),
+      spo2: row[12] === '' ? null : Number(row[12]),
+      temp: row[13] === '' ? null : Number(row[13]),
+      caregiver: String(row[14] || ''),
+      notes: String(row[15] || ''),
+      lang: String(row[16] || ''),
+      synced: true
+    })).filter(r => r.type);
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, records: data }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function formatDateCell(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return String(v || '');
+}
+function formatTimeCell(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'HH:mm');
+  return String(v || '');
+}`;
+
+    // =====================================================
+    // Translations (Traditional Chinese / English / Indonesian)
+    // =====================================================
+    const I18N = {
+      zh: {
+        appTitle: '長輩照護紀錄',
+        elderPrefix: '長輩：',
+        syncLocal: '本機模式',
+        syncConnected: '已連接',
+        syncPending: '筆待同步',
+        navLog: '快速記錄',
+        navDashboard: '今日總覽',
+        navHistory: '記錄明細',
+        navSettings: '試算表設定',
+        navLogShort: '記錄',
+        navDashShort: '總覽',
+        navHistShort: '明細',
+        navSetShort: '設定',
+        miniIntake: '今日攝入',
+        miniOutput: '今日排出',
+        miniBP: '最新血壓',
+        miniSpO2: '最新血氧',
+        selectType: '請選擇要記錄的項目',
+        typeIntake: '攝入量',
+        typeOutput: '排出量',
+        typeBP: '血壓 / 心率',
+        typeSpO2: '血氧 / 體溫',
+        labelDate: '日期',
+        labelTime: '時間',
+        labelIntakeCat: '攝入種類',
+        labelOutputCat: '排出種類',
+        labelAmountMl: '數量 (mL)',
+        labelSys: '收縮壓 (高壓 mmHg)',
+        labelDia: '舒張壓 (低壓 mmHg)',
+        labelPulse: '心跳 (bpm 選填)',
+        labelSpO2: '血氧濃度 SpO2 (%)',
+        labelTemp: '體溫 (°C 選填)',
+        labelCaregiver: '照護者姓名',
+        labelNotes: '備註（選填）',
+        phNotes: '例如：精神不錯、飯後測量…',
+        btnSave: '儲存記錄',
+        dashTitle: '健康與水分總覽',
+        kpiIntake: '總攝入量',
+        kpiOutput: '總排出量',
+        kpiBalance: '水分平衡 (I−O)',
+        kpiVitals: '最新生命徵象',
+        recordsUnit: '筆記錄',
+        balPositive: '攝入大於排出',
+        balNegative: '排出大於攝入',
+        balEven: '收支平衡',
+        chartIOTitle: '近 7 日攝入 / 排出對照 (mL)',
+        chartVitalsTitle: '血壓與血氧趨勢',
+        histTitle: '歷史紀錄明細',
+        btnExportCsv: '匯出 CSV',
+        filterAll: '全部類型',
+        btnClearFilter: '清除篩選',
+        emptyHist: '目前沒有符合條件的紀錄',
+        syncedTag: '已同步',
+        pendingTag: '待同步',
+        setProfileTitle: '長輩與照護者資料',
+        labelElderName: '長輩稱呼 / 姓名',
+        labelDefaultCaregiver: '預設照護者姓名',
+        btnSaveProfile: '儲存資料',
+        setSheetTitle: 'Google Sheet 後端資料庫連接',
+        setSheetDesc: '貼上您的 Google Apps Script 網頁應用程式網址（Web App URL），每次儲存就會自動寫入 Google 試算表。',
+        sheetStatusOff: '未連接',
+        sheetStatusOn: '已連接',
+        btnSaveUrl: '儲存網址',
+        btnSyncPending: '同步未上傳資料',
+        btnPullSheet: '從試算表讀取',
+        guideTitle: '3 步驟完成 Google Sheet 連接',
+        guideStep1: '開啟您的 Google 試算表 → 點選上方選單「擴充功能」→「Apps Script」。',
+        guideStep2: '將下方程式碼完整貼入取代原本內容，按下儲存（Ctrl+S）。',
+        guideStep3: '點選右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」，執行身分選「我」，誰可以存取選「所有人」，完成後複製網址貼到上方。',
+        btnCopyCode: '複製程式碼',
+        dataMgmtTitle: '示範資料管理',
+        dataMgmtDesc: '可重新載入 3 日範例資料，或清空本機紀錄重新開始。',
+        btnLoadSample: '載入範例資料',
+        btnClearAll: '清空本機資料',
+        toastSaved: '已儲存紀錄',
+        toastSavedSynced: '已儲存並同步至 Google Sheet',
+        toastSyncFail: '已存於本機（Google Sheet 同步失敗）',
+        toastInvalidVal: '請先輸入有效數值',
+        toastCopied: '已複製 Apps Script 程式碼',
+        toastProfileSaved: '已更新基本資料',
+        toastUrlSaved: '已儲存試算表網址',
+        toastUrlInvalid: '請輸入正確的 https://script.google.com/ 網址',
+        toastNoUrl: '請先設定 Google Apps Script 網址',
+        toastSyncedN: '已同步 {n} 筆紀錄',
+        toastNoPending: '所有紀錄皆已同步',
+        toastPulledN: '已從試算表讀取 {n} 筆紀錄',
+        toastPullFail: '讀取失敗，請確認網址與部署權限（所有人）',
+        toastSampleLoaded: '已載入 3 日範例資料',
+        toastCleared: '已清空本機資料',
+        delTitle: '確認刪除',
+        delBody: '確定要刪除這筆紀錄嗎？',
+        clearAllTitle: '清空本機資料',
+        clearAllBody: '這將清除目前瀏覽器內的所有紀錄（不會刪除 Google Sheet 已上傳的資料）。',
+        btnCancel: '取消',
+        btnConfirm: '確認',
+        bpNormal: '血壓正常範圍',
+        bpElevated: '血壓偏高，建議持續觀察',
+        bpHigh: '血壓較高，請稍候重測或通知家屬',
+        bpLow: '血壓偏低，請留意是否有頭暈',
+        spo2Normal: '血氧正常',
+        spo2Watch: '血氧偏低（91–94%），請密切觀察',
+        spo2Low: '血氧過低（≤90%），請立即通知家屬或就醫',
+        alertSpO2: '今日有血氧偏低紀錄（{v}%），請密切觀察呼吸狀況。',
+        alertBP: '今日有血壓偏高紀錄（{v} mmHg），請留意長輩是否不適。',
+        intakeCats: [
+          { key: 'water', label: '開水' },
+          { key: 'milk', label: '牛奶/營養品' },
+          { key: 'soup', label: '湯品' },
+          { key: 'meal', label: '正餐' },
+          { key: 'tube', label: '管灌' },
+          { key: 'other', label: '其他' }
+        ],
+        outputCats: [
+          { key: 'urine', label: '尿液' },
+          { key: 'stool', label: '糞便' },
+          { key: 'vomit', label: '嘔吐' },
+          { key: 'drain', label: '引流' }
+        ],
+        quickNotes: ['精神很好', '已服藥', '飯後測量', '稍微咳嗽', '剛起床']
+      },
+      en: {
+        appTitle: 'ElderCare Log',
+        elderPrefix: 'Resident: ',
+        syncLocal: 'Local mode',
+        syncConnected: 'Connected',
+        syncPending: ' pending',
+        navLog: 'Quick Log',
+        navDashboard: 'Overview',
+        navHistory: 'History',
+        navSettings: 'Sheet Setup',
+        navLogShort: 'Log',
+        navDashShort: 'Summary',
+        navHistShort: 'History',
+        navSetShort: 'Setup',
+        miniIntake: "Today's Intake",
+        miniOutput: "Today's Output",
+        miniBP: 'Latest BP',
+        miniSpO2: 'Latest SpO2',
+        selectType: 'Select record type',
+        typeIntake: 'Intake',
+        typeOutput: 'Output',
+        typeBP: 'BP / Pulse',
+        typeSpO2: 'SpO2 / Temp',
+        labelDate: 'Date',
+        labelTime: 'Time',
+        labelIntakeCat: 'Intake Type',
+        labelOutputCat: 'Output Type',
+        labelAmountMl: 'Volume (mL)',
+        labelSys: 'Systolic (mmHg)',
+        labelDia: 'Diastolic (mmHg)',
+        labelPulse: 'Pulse (bpm, optional)',
+        labelSpO2: 'Blood Oxygen SpO2 (%)',
+        labelTemp: 'Temp (°C, optional)',
+        labelCaregiver: 'Caregiver Name',
+        labelNotes: 'Notes (optional)',
+        phNotes: 'e.g., Good appetite, after meal...',
+        btnSave: 'Save Record',
+        dashTitle: 'Health & Hydration Overview',
+        kpiIntake: 'Total Intake',
+        kpiOutput: 'Total Output',
+        kpiBalance: 'Fluid Balance (I−O)',
+        kpiVitals: 'Latest Vitals',
+        recordsUnit: 'records',
+        balPositive: 'Intake > Output',
+        balNegative: 'Output > Intake',
+        balEven: 'Balanced',
+        chartIOTitle: '7-Day Intake vs Output (mL)',
+        chartVitalsTitle: 'Blood Pressure & SpO2 Trend',
+        histTitle: 'Record History',
+        btnExportCsv: 'Export CSV',
+        filterAll: 'All Types',
+        btnClearFilter: 'Clear Filters',
+        emptyHist: 'No records match your filters',
+        syncedTag: 'Synced',
+        pendingTag: 'Pending',
+        setProfileTitle: 'Profile & Caregiver',
+        labelElderName: "Elder's Name",
+        labelDefaultCaregiver: 'Default Caregiver',
+        btnSaveProfile: 'Save Profile',
+        setSheetTitle: 'Google Sheets Backend Setup',
+        setSheetDesc: 'Paste your Google Apps Script Web App URL to automatically save every record to Google Sheets.',
+        sheetStatusOff: 'Not connected',
+        sheetStatusOn: 'Connected',
+        btnSaveUrl: 'Save URL',
+        btnSyncPending: 'Sync Pending',
+        btnPullSheet: 'Load from Sheet',
+        guideTitle: 'Connect Google Sheets in 3 Steps',
+        guideStep1: 'Open your Google Sheet → menu "Extensions" → "Apps Script".',
+        guideStep2: 'Replace all code with the script below and press Save (Ctrl+S).',
+        guideStep3: 'Click "Deploy" → "New deployment" → type "Web app", Execute as "Me", Who has access "Anyone". Copy the URL and paste it above.',
+        btnCopyCode: 'Copy Code',
+        dataMgmtTitle: 'Sample Data Management',
+        dataMgmtDesc: 'Reload 3-day sample records or clear all local data.',
+        btnLoadSample: 'Load Sample Data',
+        btnClearAll: 'Clear Local Data',
+        toastSaved: 'Record saved',
+        toastSavedSynced: 'Saved & synced to Google Sheet',
+        toastSyncFail: 'Saved locally (Sheet sync failed)',
+        toastInvalidVal: 'Please enter a valid number',
+        toastCopied: 'Apps Script code copied',
+        toastProfileSaved: 'Profile updated',
+        toastUrlSaved: 'Sheet URL saved',
+        toastUrlInvalid: 'Enter a valid https://script.google.com/ URL',
+        toastNoUrl: 'Please set your Apps Script URL first',
+        toastSyncedN: 'Synced {n} records',
+        toastNoPending: 'All records are already synced',
+        toastPulledN: 'Loaded {n} records from Sheet',
+        toastPullFail: 'Failed to load. Check URL & "Anyone" access.',
+        toastSampleLoaded: 'Loaded 3-day sample data',
+        toastCleared: 'Local data cleared',
+        delTitle: 'Delete Record',
+        delBody: 'Are you sure you want to delete this record?',
+        clearAllTitle: 'Clear Local Data',
+        clearAllBody: 'This clears local records in this browser (uploaded Google Sheet rows stay safe).',
+        btnCancel: 'Cancel',
+        btnConfirm: 'Confirm',
+        bpNormal: 'Normal range',
+        bpElevated: 'Slightly elevated — keep monitoring',
+        bpHigh: 'High BP — recheck soon or notify family',
+        bpLow: 'Low BP — watch for dizziness',
+        spo2Normal: 'Normal SpO2',
+        spo2Watch: 'Low SpO2 (91–94%) — monitor closely',
+        spo2Low: 'Critical SpO2 (≤90%) — notify family immediately',
+        alertSpO2: 'Low SpO2 recorded today ({v}%). Monitor breathing closely.',
+        alertBP: 'High blood pressure recorded today ({v} mmHg). Check how they feel.',
+        intakeCats: [
+          { key: 'water', label: 'Water' },
+          { key: 'milk', label: 'Milk/Formula' },
+          { key: 'soup', label: 'Soup' },
+          { key: 'meal', label: 'Meal' },
+          { key: 'tube', label: 'Tube Feed' },
+          { key: 'other', label: 'Other' }
+        ],
+        outputCats: [
+          { key: 'urine', label: 'Urine' },
+          { key: 'stool', label: 'Stool' },
+          { key: 'vomit', label: 'Vomit' },
+          { key: 'drain', label: 'Drain' }
+        ],
+        quickNotes: ['Feeling good', 'Meds taken', 'After meal', 'Mild cough', 'Just woke up']
+      },
+      id: {
+        appTitle: 'Catatan Perawatan',
+        elderPrefix: 'Lansia: ',
+        syncLocal: 'Mode lokal',
+        syncConnected: 'Terhubung',
+        syncPending: ' belum sinkron',
+        navLog: 'Catat Cepat',
+        navDashboard: 'Ringkasan',
+        navHistory: 'Riwayat',
+        navSettings: 'Pengaturan',
+        navLogShort: 'Catat',
+        navDashShort: 'Ringkas',
+        navHistShort: 'Riwayat',
+        navSetShort: 'Atur',
+        miniIntake: 'Masuk Hari Ini',
+        miniOutput: 'Keluar Hari Ini',
+        miniBP: 'Tensi Terbaru',
+        miniSpO2: 'Oksigen Terbaru',
+        selectType: 'Pilih jenis catatan',
+        typeIntake: 'Cairan Masuk',
+        typeOutput: 'Cairan Keluar',
+        typeBP: 'Tensi / Nadi',
+        typeSpO2: 'Oksigen / Suhu',
+        labelDate: 'Tanggal',
+        labelTime: 'Jam',
+        labelIntakeCat: 'Jenis Masuk',
+        labelOutputCat: 'Jenis Keluar',
+        labelAmountMl: 'Jumlah (mL)',
+        labelSys: 'Sistolik (Atas mmHg)',
+        labelDia: 'Diastolik (Bawah mmHg)',
+        labelPulse: 'Nadi (bpm, opsional)',
+        labelSpO2: 'Oksigen SpO2 (%)',
+        labelTemp: 'Suhu (°C, opsional)',
+        labelCaregiver: 'Nama Perawat',
+        labelNotes: 'Catatan (opsional)',
+        phNotes: 'Misal: Nafsu makan baik, setelah makan...',
+        btnSave: 'Simpan Catatan',
+        dashTitle: 'Ringkasan Kesehatan & Cairan',
+        kpiIntake: 'Total Masuk',
+        kpiOutput: 'Total Keluar',
+        kpiBalance: 'Selisih Cairan (I−O)',
+        kpiVitals: 'Tanda Vital Terbaru',
+        recordsUnit: 'catatan',
+        balPositive: 'Masuk > Keluar',
+        balNegative: 'Keluar > Masuk',
+        balEven: 'Seimbang',
+        chartIOTitle: 'Perbandingan 7 Hari (mL)',
+        chartVitalsTitle: 'Tren Tensi & Oksigen',
+        histTitle: 'Riwayat Catatan',
+        btnExportCsv: 'Unduh CSV',
+        filterAll: 'Semua Jenis',
+        btnClearFilter: 'Hapus Filter',
+        emptyHist: 'Belum ada catatan yang cocok',
+        syncedTag: 'Tersinkron',
+        pendingTag: 'Lokal',
+        setProfileTitle: 'Profil Lansia & Perawat',
+        labelElderName: 'Nama Lansia',
+        labelDefaultCaregiver: 'Nama Perawat Utama',
+        btnSaveProfile: 'Simpan Profil',
+        setSheetTitle: 'Koneksi Database Google Sheet',
+        setSheetDesc: 'Tempel URL Google Apps Script Web App agar setiap catatan tersimpan otomatis ke Google Sheet.',
+        sheetStatusOff: 'Belum terhubung',
+        sheetStatusOn: 'Terhubung',
+        btnSaveUrl: 'Simpan URL',
+        btnSyncPending: 'Sinkron Data Lokal',
+        btnPullSheet: 'Ambil dari Sheet',
+        guideTitle: '3 Langkah Hubungkan Google Sheet',
+        guideStep1: 'Buka Google Sheet → menu "Ekstensi" (Extensions) → "Apps Script".',
+        guideStep2: 'Ganti semua kode dengan script di bawah, lalu Simpan (Ctrl+S).',
+        guideStep3: 'Klik "Terapkan" (Deploy) → "Deployment baru" → pilih "Aplikasi web", akses "Siapa saja" (Anyone). Salin URL ke atas.',
+        btnCopyCode: 'Salin Kode',
+        dataMgmtTitle: 'Data Contoh',
+        dataMgmtDesc: 'Muat ulang contoh 3 hari atau hapus semua data lokal.',
+        btnLoadSample: 'Muat Data Contoh',
+        btnClearAll: 'Hapus Data Lokal',
+        toastSaved: 'Catatan disimpan',
+        toastSavedSynced: 'Disimpan & dikirim ke Google Sheet',
+        toastSyncFail: 'Tersimpan di HP (gagal kirim ke Sheet)',
+        toastInvalidVal: 'Masukkan angka yang benar',
+        toastCopied: 'Kode Apps Script disalin',
+        toastProfileSaved: 'Profil diperbarui',
+        toastUrlSaved: 'URL Sheet disimpan',
+        toastUrlInvalid: 'Masukkan URL https://script.google.com/ yang benar',
+        toastNoUrl: 'Silakan isi URL Apps Script dulu',
+        toastSyncedN: '{n} catatan berhasil dikirim',
+        toastNoPending: 'Semua catatan sudah tersinkron',
+        toastPulledN: '{n} catatan dimuat dari Sheet',
+        toastPullFail: 'Gagal memuat. Cek URL & akses "Siapa saja".',
+        toastSampleLoaded: 'Data contoh 3 hari dimuat',
+        toastCleared: 'Data lokal dihapus',
+        delTitle: 'Hapus Catatan',
+        delBody: 'Yakin ingin menghapus catatan ini?',
+        clearAllTitle: 'Hapus Data Lokal',
+        clearAllBody: 'Ini menghapus catatan di perangkat ini (data di Google Sheet tetap aman).',
+        btnCancel: 'Batal',
+        btnConfirm: 'Ya, Hapus',
+        bpNormal: 'Tensi normal',
+        bpElevated: 'Agak tinggi — tetap dipantau',
+        bpHigh: 'Tensi tinggi — cek ulang / kabari keluarga',
+        bpLow: 'Tensi rendah — waspada pusing',
+        spo2Normal: 'Oksigen normal',
+        spo2Watch: 'Agak rendah (91–94%) — pantau ketat',
+        spo2Low: 'Sangat rendah (≤90%) — segera kabari keluarga',
+        alertSpO2: 'Oksigen rendah hari ini ({v}%). Pantau pernapasan.',
+        alertBP: 'Tensi tinggi hari ini ({v} mmHg). Periksa kondisi lansia.',
+        intakeCats: [
+          { key: 'water', label: 'Air Putih' },
+          { key: 'milk', label: 'Susu/Nutrisi' },
+          { key: 'soup', label: 'Sup/Kuah' },
+          { key: 'meal', label: 'Makan' },
+          { key: 'tube', label: 'Sonde/NGT' },
+          { key: 'other', label: 'Lainnya' }
+        ],
+        outputCats: [
+          { key: 'urine', label: 'Urin/Kencing' },
+          { key: 'stool', label: 'BAB' },
+          { key: 'vomit', label: 'Muntah' },
+          { key: 'drain', label: 'Drainase' }
+        ],
+        quickNotes: ['Kondisi baik', 'Sudah minum obat', 'Setelah makan', 'Batuk ringan', 'Baru bangun']
+      }
+    };
+
+    // =====================================================
+    // State & Storage Helpers
+    // =====================================================
+    const STORE_KEY = 'eldercare_app_v2';
+    const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwrTigvvrIwZbfJN6bQWbua1mei3KwcQxs-NwG2L384-a5rdlt82kGvpLjcV56vbb0jfA/exec';
+    let state = {
+      lang: 'zh',
+      activeTab: 'log',
+      activeType: 'intake',
+      intakeCat: 'water',
+      outputCat: 'urine',
+      elderName: '王阿嬤',
+      caregiver: '',
+      sheetUrl: DEFAULT_SHEET_URL,
+      records: []
+    };
+
+    let ioChartInst = null;
+    let vitalsChartInst = null;
+    let modalCallback = null;
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function getDateStr(d = new Date()) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    function getTimeStr(d = new Date()) {
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function shiftDate(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return getDateStr(d);
+    }
+
+    function buildSampleRecords() {
+      const d0 = shiftDate(0), d1 = shiftDate(1), d2 = shiftDate(2);
+      return [
+        { id: 's1', date: d2, time: '08:00', type: 'bp', sys: 128, dia: 78, pulse: 72, caregiver: 'Siti', notes: '剛起床', synced: false },
+        { id: 's2', date: d2, time: '08:30', type: 'intake', intakeMl: 250, intakeCat: 'milk', caregiver: 'Siti', notes: '早餐牛奶', synced: false },
+        { id: 's3', date: d2, time: '10:15', type: 'output', outputMl: 280, outputCat: 'urine', caregiver: 'Siti', notes: '', synced: false },
+        { id: 's4', date: d2, time: '12:30', type: 'intake', intakeMl: 300, intakeCat: 'soup', caregiver: 'Siti', notes: '午餐湯品', synced: false },
+        { id: 's5', date: d2, time: '14:00', type: 'spo2', spo2: 97, temp: 36.5, caregiver: 'Siti', notes: '', synced: false },
+        { id: 's6', date: d2, time: '16:20', type: 'intake', intakeMl: 200, intakeCat: 'water', caregiver: 'Siti', notes: '', synced: false },
+        { id: 's7', date: d2, time: '18:30', type: 'output', outputMl: 320, outputCat: 'urine', caregiver: 'Siti', notes: '', synced: false },
+
+        { id: 's8', date: d1, time: '07:50', type: 'bp', sys: 132, dia: 81, pulse: 74, caregiver: 'Siti', notes: '飯前測量', synced: false },
+        { id: 's9', date: d1, time: '08:20', type: 'intake', intakeMl: 250, intakeCat: 'milk', caregiver: 'Siti', notes: '已服藥', synced: false },
+        { id: 's10', date: d1, time: '10:00', type: 'spo2', spo2: 96, temp: 36.6, caregiver: 'Siti', notes: '', synced: false },
+        { id: 's11', date: d1, time: '11:30', type: 'output', outputMl: 300, outputCat: 'urine', caregiver: 'Siti', notes: '', synced: false },
+        { id: 's12', date: d1, time: '12:40', type: 'intake', intakeMl: 350, intakeCat: 'meal', caregiver: 'Siti', notes: '', synced: false },
+        { id: 's13', date: d1, time: '15:30', type: 'intake', intakeMl: 200, intakeCat: 'water', caregiver: 'Siti', notes: '精神很好', synced: false },
+        { id: 's14', date: d1, time: '17:00', type: 'output', outputMl: 250, outputCat: 'urine', caregiver: 'Siti', notes: '', synced: false },
+        { id: 's15', date: d1, time: '19:00', type: 'bp', sys: 126, dia: 76, pulse: 70, caregiver: 'Siti', notes: '', synced: false },
+
+        { id: 's16', date: d0, time: '07:45', type: 'bp', sys: 124, dia: 77, pulse: 69, caregiver: 'Siti', notes: '剛起床', synced: false },
+        { id: 's17', date: d0, time: '08:10', type: 'spo2', spo2: 98, temp: 36.4, caregiver: 'Siti', notes: '精神很好', synced: false },
+        { id: 's18', date: d0, time: '08:30', type: 'intake', intakeMl: 250, intakeCat: 'milk', caregiver: 'Siti', notes: '已服藥', synced: false },
+        { id: 's19', date: d0, time: '09:40', type: 'intake', intakeMl: 150, intakeCat: 'water', caregiver: 'Siti', notes: '', synced: false },
+        { id: 's20', date: d0, time: '10:10', type: 'output', outputMl: 240, outputCat: 'urine', caregiver: 'Siti', notes: '', synced: false }
+      ].map(r => ({ ...r, timestamp: `${r.date}T${r.time}:00`, lang: 'zh' }));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          if (!state.sheetUrl) state.sheetUrl = DEFAULT_SHEET_URL;
+          if (!Array.isArray(state.records)) state.records = [];
+        } else {
+          state.sheetUrl = DEFAULT_SHEET_URL;
+          state.records = [];
+          saveState();
+        }
+      } catch (e) {
+        state.sheetUrl = DEFAULT_SHEET_URL;
+        state.records = [];
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.zh[key] || key;
+    }
+
+    function getCatLabel(type, key) {
+      const list = type === 'intake' ? I18N[state.lang].intakeCats : I18N[state.lang].outputCats;
+      const found = list.find(c => c.key === key);
+      return found ? found.label : key;
+    }
+
+    // =====================================================
+    // UI Helpers (Toast, Modal, Copy)
+    // =====================================================
+    function showToast(msg, variant = 'ok') {
+      const wrap = document.getElementById('toastWrap');
+      const div = document.createElement('div');
+      const colors = variant === 'error'
+        ? 'bg-rose-700 text-white'
+        : variant === 'warn'
+        ? 'bg-amber-600 text-white'
+        : 'bg-teal-800 text-white';
+      div.className = `toast-anim px-4 py-2.5 rounded-2xl text-sm font-semibold shadow-lg pointer-events-auto ${colors}`;
+      div.textContent = msg;
+      wrap.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transition = 'opacity 0.2s';
+        setTimeout(() => div.remove(), 220);
+      }, 2600);
+    }
+
+    function openConfirm(title, body, onConfirm) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').textContent = body;
+      document.getElementById('modalCancel').textContent = t('btnCancel');
+      document.getElementById('modalConfirm').textContent = t('btnConfirm');
+      modalCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      modalCallback = null;
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(t('toastCopied'))).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(t('toastCopied')); } catch (e) {}
+      ta.remove();
+    }
+
+    // =====================================================
+    // Google Sheets Sync (Apps Script Web App)
+    // =====================================================
+    async function pushToSheet(recordsArr) {
+      if (!state.sheetUrl) return false;
+      try {
+        await fetch(state.sheetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ records: recordsArr })
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function pullFromSheet() {
+      if (!state.sheetUrl) {
+        showToast(t('toastNoUrl'), 'warn');
+        return;
+      }
+      try {
+        const res = await fetch(state.sheetUrl, { method: 'GET' });
+        const json = await res.json();
+        if (json && json.ok && Array.isArray(json.records)) {
+          const map = new Map();
+          state.records.forEach(r => map.set(r.id, r));
+          json.records.forEach(r => map.set(r.id || `gs_${r.date}_${r.time}_${Math.random()}`, { ...r, synced: true }));
+          state.records = Array.from(map.values());
+          saveState();
+          renderAll();
+          showToast(t('toastPulledN').replace('{n}', json.records.length));
+        } else {
+          showToast(t('toastPullFail'), 'error');
+        }
+      } catch (e) {
+        showToast(t('toastPullFail'), 'error');
+      }
+    }
+
+    // =====================================================
+    // Rendering Functions
+    // =====================================================
+    function applyLanguage() {
+      document.getElementById('hdrTitle').textContent = t('appTitle');
+      document.getElementById('hdrElder').textContent = `${t('elderPrefix')}${state.elderName || '—'}`;
+      document.getElementById('inputNotes').placeholder = t('phNotes');
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key);
+      });
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        const active = btn.dataset.lang === state.lang;
+        btn.className = `lang-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+          active ? 'bg-teal-700 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200'
+        }`;
+      });
+
+      renderCategoryChips();
+      renderQuickNotes();
+      updateSyncStatusUI();
+      updateBpFeedback();
+      updateSpo2Feedback();
+    }
+
+    function updateSyncStatusUI() {
+      const pendingCount = state.records.filter(r => !r.synced).length;
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncLabel');
+      const pill = document.getElementById('sheetStatusPill');
+      if (state.sheetUrl) {
+        dot.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${pendingCount ? 'bg-amber-500' : 'bg-emerald-500'}"></span><span>${pendingCount ? pendingCount + t('syncPending') : t('syncConnected')}</span>`;
+        dot.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 cursor-pointer ${pendingCount ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`;
+        pill.textContent = t('sheetStatusOn');
+        pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 shrink-0';
+      } else {
+        dot.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>${t('syncLocal')}</span>`;
+        dot.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0 cursor-pointer';
+        pill.textContent = t('sheetStatusOff');
+        pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 shrink-0';
+      }
+      if (label) label.textContent = state.sheetUrl ? t('syncConnected') : t('syncLocal');
+    }
+
+    function renderCategoryChips() {
+      const inWrap = document.getElementById('intakeCatChips');
+      inWrap.innerHTML = I18N[state.lang].intakeCats.map(c => `
+        <button type="button" data-cat-type="intake" data-cat="${c.key}"
+          class="cat-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${
+            state.intakeCat === c.key
+              ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+          }">${c.label}</button>
+      `).join('');
+
+      const outWrap = document.getElementById('outputCatChips');
+      outWrap.innerHTML = I18N[state.lang].outputCats.map(c => `
+        <button type="button" data-cat-type="output" data-cat="${c.key}"
+          class="cat-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${
+            state.outputCat === c.key
+              ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+          }">${c.label}</button>
+      `).join('');
+    }
+
+    function renderQuickNotes() {
+      const wrap = document.getElementById('quickNoteChips');
+      wrap.innerHTML = I18N[state.lang].quickNotes.map(note => `
+        <button type="button" data-qnote="${note}" class="qnote-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-medium text-slate-600 transition">+ ${note}</button>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+        btn.classList.toggle('active-tab-desktop', btn.dataset.tab === tab);
+        if (btn.dataset.tab !== tab) btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+        else btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+      });
+
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        btn.classList.toggle('active-tab-mobile', btn.dataset.tab === tab);
+        btn.classList.toggle('text-slate-500', btn.dataset.tab !== tab);
+      });
+
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'history') renderHistory();
+      if (tab === 'settings') {
+        document.getElementById('cfgElderName').value = state.elderName || '';
+        document.getElementById('cfgCaregiver').value = state.caregiver || '';
+        document.getElementById('cfgSheetUrl').value = state.sheetUrl || '';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchType(type) {
+      state.activeType = type;
+      const borderColors = {
+        intake: 'border-teal-600 bg-teal-50/60 text-teal-900',
+        output: 'border-amber-500 bg-amber-50/60 text-amber-900',
+        bp: 'border-rose-500 bg-rose-50/60 text-rose-900',
+        spo2: 'border-sky-500 bg-sky-50/60 text-sky-900'
+      };
+      document.querySelectorAll('.type-card').forEach(card => {
+        const active = card.dataset.type === type;
+        card.className = `type-card flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border-2 transition-all ${
+          active ? borderColors[type] + ' shadow-sm' : 'border-slate-100 bg-white text-slate-600 hover:border-slate-200'
+        }`;
+      });
+      document.querySelectorAll('.type-fields').forEach(f => f.classList.add('hidden'));
+      document.getElementById(`fields-${type}`).classList.remove('hidden');
+
+      const btnColors = {
+        intake: 'bg-teal-700 hover:bg-teal-800',
+        output: 'bg-amber-600 hover:bg-amber-700',
+        bp: 'bg-rose-600 hover:bg-rose-700',
+        spo2: 'bg-sky-600 hover:bg-sky-700'
+      };
+      document.getElementById('saveBtn').className = `primary-btn w-full h-14 rounded-2xl ${btnColors[type]} text-white font-bold text-base flex items-center justify-center gap-2 shadow-md transition-all`;
+    }
+
+    function updateBpFeedback() {
+      const sys = Number(document.getElementById('inputSys').value);
+      const dia = Number(document.getElementById('inputDia').value);
+      const box = document.getElementById('bpFeedback');
+      if (!sys || !dia) { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden');
+      if (sys >= 140 || dia >= 90) {
+        box.className = 'rounded-xl px-4 py-2.5 text-sm font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+        box.textContent = `⚠ ${t('bpHigh')}`;
+      } else if (sys >= 130 || dia >= 85) {
+        box.className = 'rounded-xl px-4 py-2.5 text-sm font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        box.textContent = `• ${t('bpElevated')}`;
+      } else if (sys < 90 || dia < 60) {
+        box.className = 'rounded-xl px-4 py-2.5 text-sm font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        box.textContent = `⚠ ${t('bpLow')}`;
+      } else {
+        box.className = 'rounded-xl px-4 py-2.5 text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        box.textContent = `✓ ${t('bpNormal')}`;
+      }
+    }
+
+    function updateSpo2Feedback() {
+      const spo2 = Number(document.getElementById('inputSpO2').value);
+      const box = document.getElementById('spo2Feedback');
+      if (!spo2) { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden');
+      if (spo2 <= 90) {
+        box.className = 'rounded-xl px-4 py-2.5 text-sm font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+        box.textContent = `⚠ ${t('spo2Low')}`;
+      } else if (spo2 <= 94) {
+        box.className = 'rounded-xl px-4 py-2.5 text-sm font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        box.textContent = `• ${t('spo2Watch')}`;
+      } else {
+        box.className = 'rounded-xl px-4 py-2.5 text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        box.textContent = `✓ ${t('spo2Normal')}`;
+      }
+    }
+
+    function sortRecordsDesc(list) {
+      return [...list].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+    }
+
+    function renderMiniStats() {
+      const today = getDateStr();
+      const todayRecs = state.records.filter(r => r.date === today);
+      const intake = todayRecs.filter(r => r.type === 'intake').reduce((s, r) => s + (Number(r.intakeMl) || 0), 0);
+      const output = todayRecs.filter(r => r.type === 'output').reduce((s, r) => s + (Number(r.outputMl) || 0), 0);
+      const latestBp = sortRecordsDesc(state.records.filter(r => r.type === 'bp'))[0];
+      const latestSpo2 = sortRecordsDesc(state.records.filter(r => r.type === 'spo2'))[0];
+
+      document.getElementById('miniIntakeVal').textContent = intake.toLocaleString();
+      document.getElementById('miniOutputVal').textContent = output.toLocaleString();
+      document.getElementById('miniBPVal').textContent = latestBp ? `${latestBp.sys}/${latestBp.dia}` : '--/--';
+      document.getElementById('miniSpO2Val').textContent = latestSpo2 ? `${latestSpo2.spo2}%` : '--%';
+    }
+
+    function renderDashboard() {
+      const dateInput = document.getElementById('dashDate');
+      if (!dateInput.value) dateInput.value = getDateStr();
+      const targetDate = dateInput.value;
+      const dayRecs = state.records.filter(r => r.date === targetDate);
+
+      const inRecs = dayRecs.filter(r => r.type === 'intake');
+      const outRecs = dayRecs.filter(r => r.type === 'output');
+      const intakeSum = inRecs.reduce((s, r) => s + (Number(r.intakeMl) || 0), 0);
+      const outputSum = outRecs.reduce((s, r) => s + (Number(r.outputMl) || 0), 0);
+      const balance = intakeSum - outputSum;
+
+      document.getElementById('kpiIntakeVal').textContent = intakeSum.toLocaleString();
+      document.getElementById('kpiIntakeCount').textContent = `${inRecs.length} ${t('recordsUnit')}`;
+      document.getElementById('kpiOutputVal').textContent = outputSum.toLocaleString();
+      document.getElementById('kpiOutputCount').textContent = `${outRecs.length} ${t('recordsUnit')}`;
+
+      const balEl = document.getElementById('kpiBalanceVal');
+      balEl.textContent = `${balance > 0 ? '+' : ''}${balance.toLocaleString()} mL`;
+      balEl.className = `mt-2 text-2xl sm:text-3xl font-bold tabular-nums ${balance > 0 ? 'text-teal-700' : balance < 0 ? 'text-amber-700' : 'text-slate-700'}`;
+      document.getElementById('kpiBalanceNote').textContent = balance > 0 ? t('balPositive') : balance < 0 ? t('balNegative') : t('balEven');
+
+      const bpDay = sortRecordsDesc(dayRecs.filter(r => r.type === 'bp'))[0] || sortRecordsDesc(state.records.filter(r => r.type === 'bp'))[0];
+      const spo2Day = sortRecordsDesc(dayRecs.filter(r => r.type === 'spo2'))[0] || sortRecordsDesc(state.records.filter(r => r.type === 'spo2'))[0];
+      document.getElementById('kpiBPVal').textContent = bpDay ? `${bpDay.sys}/${bpDay.dia}` : '--/--';
+      document.getElementById('kpiSpO2Line').textContent = spo2Day ? `SpO2: ${spo2Day.spo2}%${spo2Day.temp ? ' · ' + spo2Day.temp + '°C' : ''}` : 'SpO2: --%';
+
+      // Alert banner
+      const alerts = [];
+      const lowSpo2 = dayRecs.find(r => r.type === 'spo2' && Number(r.spo2) <= 94);
+      const highBp = dayRecs.find(r => r.type === 'bp' && (Number(r.sys) >= 140 || Number(r.dia) >= 90));
+      if (lowSpo2) alerts.push(t('alertSpO2').replace('{v}', lowSpo2.spo2));
+      if (highBp) alerts.push(t('alertBP').replace('{v}', `${highBp.sys}/${highBp.dia}`));
+
+      const alertBox = document.getElementById('dashAlert');
+      if (alerts.length) {
+        document.getElementById('dashAlertText').innerHTML = alerts.map(a => `<div>${a}</div>`).join('');
+        alertBox.classList.remove('hidden');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      renderCharts();
+    }
+
+    function renderCharts() {
+      // 7-day I/O bar chart
+      const days = [];
+      for (let i = 6; i >= 0; i--) days.push(shiftDate(i));
+      const labels7 = days.map(d => d.slice(5));
+      const intake7 = days.map(d => state.records.filter(r => r.date === d && r.type === 'intake').reduce((s, r) => s + (Number(r.intakeMl) || 0), 0));
+      const output7 = days.map(d => state.records.filter(r => r.date === d && r.type === 'output').reduce((s, r) => s + (Number(r.outputMl) || 0), 0));
+
+      const ioCtx = document.getElementById('ioChart').getContext('2d');
+      if (ioChartInst) ioChartInst.destroy();
+      ioChartInst = new Chart(ioCtx, {
+        type: 'bar',
+        data: {
+          labels: labels7,
+          datasets: [
+            { label: t('typeIntake'), data: intake7, backgroundColor: '#0f766e', borderRadius: 6, maxBarThickness: 28 },
+            { label: t('typeOutput'), data: output7, backgroundColor: '#d97706', borderRadius: 6, maxBarThickness: 28 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 12 } } } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // Vitals line chart
+      const vitalsRecs = [...state.records]
+        .filter(r => r.type === 'bp' || r.type === 'spo2')
+        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+        .slice(-14);
+
+      const vLabels = vitalsRecs.map(r => `${r.date.slice(5)} ${r.time}`);
+      const sysData = vitalsRecs.map(r => r.type === 'bp' ? Number(r.sys) : null);
+      const diaData = vitalsRecs.map(r => r.type === 'bp' ? Number(r.dia) : null);
+      const spo2Data = vitalsRecs.map(r => r.type === 'spo2' ? Number(r.spo2) : null);
+
+      const vCtx = document.getElementById('vitalsChart').getContext('2d');
+      if (vitalsChartInst) vitalsChartInst.destroy();
+      vitalsChartInst = new Chart(vCtx, {
+        type: 'line',
+        data: {
+          labels: vLabels,
+          datasets: [
+            { label: 'Sys (mmHg)', data: sysData, borderColor: '#e11d48', backgroundColor: '#e11d48', spanGaps: true, tension: 0.3, pointRadius: 4 },
+            { label: 'Dia (mmHg)', data: diaData, borderColor: '#fb7185', backgroundColor: '#fb7185', borderDash: [4, 4], spanGaps: true, tension: 0.3, pointRadius: 3 },
+            { label: 'SpO2 (%)', data: spo2Data, borderColor: '#0284c7', backgroundColor: '#0284c7', spanGaps: true, tension: 0.3, pointRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            y: { suggestedMin: 60, suggestedMax: 150, grid: { color: '#f1f5f9' } },
+            x: { ticks: { maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderHistory() {
+      const fType = document.getElementById('filterType').value;
+      const fDate = document.getElementById('filterDate').value;
+      let list = sortRecordsDesc(state.records);
+      if (fType !== 'all') list = list.filter(r => r.type === fType);
+      if (fDate) list = list.filter(r => r.date === fDate);
+
+      document.getElementById('histCountBadge').textContent = `${list.length} ${t('recordsUnit')}`;
+      const wrap = document.getElementById('historyList');
+      if (!list.length) {
+        wrap.innerHTML = `<div class="bg-white rounded-2xl p-10 text-center text-sm text-slate-400 border border-slate-100">${t('emptyHist')}</div>`;
+        return;
+      }
+
+      const iconMap = {
+        intake: { icon: 'cup-soda', cls: 'bg-teal-50 text-teal-700' },
+        output: { icon: 'droplets', cls: 'bg-amber-50 text-amber-700' },
+        bp: { icon: 'activity', cls: 'bg-rose-50 text-rose-600' },
+        spo2: { icon: 'wind', cls: 'bg-sky-50 text-sky-600' }
+      };
+
+      wrap.innerHTML = list.map(r => {
+        const meta = iconMap[r.type] || iconMap.intake;
+        let mainVal = '', subVal = '';
+        if (r.type === 'intake') {
+          mainVal = `${r.intakeMl} mL`;
+          subVal = getCatLabel('intake', r.intakeCat);
+        } else if (r.type === 'output') {
+          mainVal = `${r.outputMl} mL`;
+          subVal = getCatLabel('output', r.outputCat);
+        } else if (r.type === 'bp') {
+          mainVal = `${r.sys}/${r.dia} mmHg`;
+          subVal = r.pulse ? `Pulse ${r.pulse} bpm` : t('typeBP');
+        } else if (r.type === 'spo2') {
+          mainVal = `SpO2 ${r.spo2}%`;
+          subVal = r.temp ? `${r.temp}°C` : t('typeSpO2');
+        }
+        const syncBadge = r.synced
+          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">${t('syncedTag')}</span>`
+          : `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${t('pendingTag')}</span>`;
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-100 card-shadow flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${meta.cls}">
+              <i data-lucide="${meta.icon}" class="w-5 h-5"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center flex-wrap gap-2">
+                <span class="font-bold text-slate-900 tabular-nums">${mainVal}</span>
+                <span class="text-xs font-medium text-slate-600">${subVal}</span>
+                ${syncBadge}
+              </div>
+              <div class="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2">
+                <span class="tabular-nums">${r.date} ${r.time}</span>
+                ${r.caregiver ? `<span>· ${r.caregiver}</span>` : ''}
+                ${r.notes ? `<span class="text-slate-700">· ${escapeHtml(r.notes)}</span>` : ''}
+              </div>
+            </div>
+            <button type="button" data-del-id="${r.id}" class="del-btn w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0 transition" aria-label="Delete">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    function renderAll() {
+      applyLanguage();
+      renderMiniStats();
+      switchType(state.activeType);
+      if (state.activeTab === 'dashboard') renderDashboard();
+      if (state.activeTab === 'history') renderHistory();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =====================================================
+    // Export CSV
+    // =====================================================
+    function exportCsv() {
+      const headers = ['ID','Date','Time','Type','Intake_mL','Intake_Category','Output_mL','Output_Category','BP_Sys','BP_Dia','Pulse','SpO2','Temp','Caregiver','Notes','Language'];
+      const rows = sortRecordsDesc(state.records).map(r => [
+        r.id, r.date, r.time, r.type,
+        r.intakeMl ?? '', r.intakeCat || '',
+        r.outputMl ?? '', r.outputCat || '',
+        r.sys ?? '', r.dia ?? '', r.pulse ?? '',
+        r.spo2 ?? '', r.temp ?? '',
+        r.caregiver || '', r.notes || '', r.lang || ''
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `eldercare_records_${getDateStr()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // =====================================================
+    // Event Wiring
+    // =====================================================
+    function init() {
+      loadState();
+      document.getElementById('inputDate').value = getDateStr();
+      document.getElementById('inputTime').value = getTimeStr();
+      document.getElementById('inputCaregiver').value = state.caregiver || '';
+      document.getElementById('dashDate').value = getDateStr();
+      document.getElementById('gasCodeBlock').textContent = GAS_CODE;
+
+      // Language buttons
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.lang = btn.dataset.lang;
+          saveState();
+          renderAll();
+        });
+      });
+
+      // Nav tabs (desktop & mobile)
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('syncDot').addEventListener('click', () => switchTab('settings'));
+
+      // Type selector
+      document.querySelectorAll('.type-card').forEach(card => {
+        card.addEventListener('click', () => switchType(card.dataset.type));
+      });
+
+      // Preset +mL buttons
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById(btn.dataset.target);
+          const cur = Number(inp.value) || 0;
+          inp.value = cur + Number(btn.dataset.val);
+        });
+      });
+
+      // Delegated category chips & quick notes
+      document.addEventListener('click', e => {
+        const chip = e.target.closest('.cat-chip');
+        if (chip) {
+          if (chip.dataset.catType === 'intake') state.intakeCat = chip.dataset.cat;
+          else state.outputCat = chip.dataset.cat;
+          renderCategoryChips();
+          return;
+        }
+        const qnote = e.target.closest('.qnote-btn');
+        if (qnote) {
+          const inp = document.getElementById('inputNotes');
+          inp.value = inp.value ? `${inp.value}, ${qnote.dataset.qnote}` : qnote.dataset.qnote;
+          return;
+        }
+        const del = e.target.closest('.del-btn');
+        if (del) {
+          const id = del.dataset.delId;
+          openConfirm(t('delTitle'), t('delBody'), () => {
+            state.records = state.records.filter(r => r.id !== id);
+            saveState();
+            renderMiniStats();
+            renderHistory();
+            updateSyncStatusUI();
+          });
+        }
+      });
+
+      // Live vital feedback
+      ['inputSys', 'inputDia'].forEach(id => document.getElementById(id).addEventListener('input', updateBpFeedback));
+      document.getElementById('inputSpO2').addEventListener('input', updateSpo2Feedback);
+
+      // Submit Form
+      document.getElementById('careForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const date = document.getElementById('inputDate').value || getDateStr();
+        const time = document.getElementById('inputTime').value || getTimeStr();
+        const caregiver = document.getElementById('inputCaregiver').value.trim();
+        const notes = document.getElementById('inputNotes').value.trim();
+
+        const rec = {
+          id: 'r_' + Date.now(),
+          timestamp: new Date().toISOString(),
+          date, time,
+          type: state.activeType,
+          caregiver, notes,
+          lang: state.lang,
+          synced: false
+        };
+
+        if (state.activeType === 'intake') {
+          const ml = Number(document.getElementById('inputIntakeMl').value);
+          if (!ml || ml <= 0) { showToast(t('toastInvalidVal'), 'warn'); return; }
+          rec.intakeMl = ml;
+          rec.intakeCat = state.intakeCat;
+        } else if (state.activeType === 'output') {
+          const ml = Number(document.getElementById('inputOutputMl').value);
+          if (!ml || ml <= 0) { showToast(t('toastInvalidVal'), 'warn'); return; }
+          rec.outputMl = ml;
+          rec.outputCat = state.outputCat;
+        } else if (state.activeType === 'bp') {
+          const sys = Number(document.getElementById('inputSys').value);
+          const dia = Number(document.getElementById('inputDia').value);
+          const pulse = document.getElementById('inputPulse').value;
+          if (!sys || !dia) { showToast(t('toastInvalidVal'), 'warn'); return; }
+          rec.sys = sys;
+          rec.dia = dia;
+          rec.pulse = pulse ? Number(pulse) : null;
+        } else if (state.activeType === 'spo2') {
+          const spo2 = Number(document.getElementById('inputSpO2').value);
+          const temp = document.getElementById('inputTemp').value;
+          if (!spo2 || spo2 < 50 || spo2 > 100) { showToast(t('toastInvalidVal'), 'warn'); return; }
+          rec.spo2 = spo2;
+          rec.temp = temp ? Number(temp) : null;
+        }
+
+        if (caregiver) state.caregiver = caregiver;
+        state.records.unshift(rec);
+        saveState();
+
+        // Clear value fields & refresh clock
+        ['inputIntakeMl', 'inputOutputMl', 'inputSys', 'inputDia', 'inputPulse', 'inputSpO2', 'inputTemp', 'inputNotes'].forEach(id => {
+          document.getElementById(id).value = '';
+        });
+        document.getElementById('inputTime').value = getTimeStr();
+        updateBpFeedback();
+        updateSpo2Feedback();
+
+        if (state.sheetUrl) {
+          const ok = await pushToSheet([rec]);
+          if (ok) {
+            rec.synced = true;
+            saveState();
+            showToast(t('toastSavedSynced'));
+          } else {
+            showToast(t('toastSyncFail'), 'warn');
+          }
+        } else {
+          showToast(t('toastSaved'));
+        }
+
+        renderMiniStats();
+        updateSyncStatusUI();
+      });
+
+      // Dashboard & History filters
+      document.getElementById('dashDate').addEventListener('change', renderDashboard);
+      document.getElementById('filterType').addEventListener('change', renderHistory);
+      document.getElementById('filterDate').addEventListener('change', renderHistory);
+      document.getElementById('clearFilterBtn').addEventListener('click', () => {
+        document.getElementById('filterType').value = 'all';
+        document.getElementById('filterDate').value = '';
+        renderHistory();
+      });
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+      // Settings actions
+      document.getElementById('saveProfileBtn').addEventListener('click', () => {
+        state.elderName = document.getElementById('cfgElderName').value.trim() || '長輩';
+        state.caregiver = document.getElementById('cfgCaregiver').value.trim();
+        document.getElementById('inputCaregiver').value = state.caregiver;
+        saveState();
+        applyLanguage();
+        showToast(t('toastProfileSaved'));
+      });
+
+      document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
+        const url = document.getElementById('cfgSheetUrl').value.trim();
+        if (url && !url.startsWith('https://script.google.com/')) {
+          showToast(t('toastUrlInvalid'), 'warn');
+          return;
+        }
+        state.sheetUrl = url;
+        saveState();
+        updateSyncStatusUI();
+        showToast(t('toastUrlSaved'));
+      });
+
+      document.getElementById('syncNowBtn').addEventListener('click', async () => {
+        if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
+        const pending = state.records.filter(r => !r.synced);
+        if (!pending.length) { showToast(t('toastNoPending')); return; }
+        const ok = await pushToSheet(pending);
+        if (ok) {
+          pending.forEach(r => { r.synced = true; });
+          saveState();
+          updateSyncStatusUI();
+          showToast(t('toastSyncedN').replace('{n}', pending.length));
+        } else {
+          showToast(t('toastSyncFail'), 'error');
+        }
+      });
+
+      document.getElementById('pullSheetBtn').addEventListener('click', pullFromSheet);
+      document.getElementById('copyGasBtn').addEventListener('click', () => copyText(GAS_CODE));
+
+      document.getElementById('loadSampleBtn').addEventListener('click', () => {
+        state.records = buildSampleRecords();
+        saveState();
+        renderAll();
+        showToast(t('toastSampleLoaded'));
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        openConfirm(t('clearAllTitle'), t('clearAllBody'), () => {
+          state.records = [];
+          saveState();
+          renderAll();
+          showToast(t('toastCleared'));
+        });
+      });
+
+      // Modal events
+      document.getElementById('modalCancel').addEventListener('click', closeConfirm);
+      document.getElementById('modalConfirm').addEventListener('click', () => {
+        const cb = modalCallback;
+        closeConfirm();
+        if (cb) cb();
+      });
+
+      renderAll();
+      switchTab('log');
+      if (state.sheetUrl) {
+        pullFromSheet();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
