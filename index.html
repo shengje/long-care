@@ -9,6 +9,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="照護紀錄" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpolyline points='10,34 24,34 29,20 36,46 41,34 54,34' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>長輩照護紀錄 | ElderCare Log | Catatan Perawatan</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -674,6 +676,7 @@
         btnCloseScan: '關閉相機',
         toastCameraDenied: '無法開啟相機，請允許相機權限後再試，或改用手機相機掃描',
         toastScannerUnavailable: '掃描功能載入失敗，請改用手機相機掃描 QR code',
+        toastUpdateReady: '新版已下載，重新整理後生效',
         toastNoSecret: '請先設定共用密鑰',
         btnSyncPending: '同步未上傳資料',
         btnPullSheet: '從試算表讀取',
@@ -856,6 +859,7 @@
         btnCloseScan: 'Close camera',
         toastCameraDenied: 'Could not open the camera. Allow camera access and try again, or scan with your phone camera.',
         toastScannerUnavailable: 'Scanner failed to load. Please scan the QR code with your phone camera instead.',
+        toastUpdateReady: 'A new version is ready. Refresh to apply it.',
         toastNoSecret: 'Please set the shared secret first',
         btnSyncPending: 'Sync Pending',
         btnPullSheet: 'Load from Sheet',
@@ -1038,6 +1042,7 @@
         btnCloseScan: 'Tutup kamera',
         toastCameraDenied: 'Tidak bisa membuka kamera. Izinkan akses kamera lalu coba lagi, atau pindai dengan kamera HP.',
         toastScannerUnavailable: 'Pemindai gagal dimuat. Pindai kode QR dengan kamera HP saja.',
+        toastUpdateReady: 'Versi baru siap. Muat ulang untuk menerapkannya.',
         toastNoSecret: 'Silakan isi kunci bersama dulu',
         btnSyncPending: 'Sinkron Data Lokal',
         btnPullSheet: 'Ambil dari Sheet',
@@ -2719,6 +2724,23 @@
     }
 
     document.addEventListener('DOMContentLoaded', init);
+
+    // PWA 離線：註冊 service worker（僅 https / localhost）。
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').then((reg) => {
+          reg.addEventListener('updatefound', () => {
+            const worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                showToast(t('toastUpdateReady'));
+              }
+            });
+          });
+        }).catch(() => { /* 離線功能啟用失敗不影響記錄 */ });
+      });
+    }
   </script>
 </body>
 </html>

@@ -1,0 +1,26 @@
+{
+  "background_color": "#f3f7f6",
+  "description": "長輩照護紀錄：攝入、排出、血壓與血氧的快速記錄與總覽。",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "zh-Hant",
+  "name": "長輩照護紀錄",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "照護紀錄",
+  "start_url": "./",
+  "theme_color": "#0f766e"
+}
