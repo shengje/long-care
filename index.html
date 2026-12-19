@@ -18,6 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js"></script>
   <style>
     body {
       font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -478,6 +479,10 @@
             <p class="text-xs sm:text-sm text-slate-600 mt-1" data-i18n="qrSetupDesc">這台裝置已設定好後，顯示 QR code，讓家人手機相機掃描，就能自動填入網址與密鑰，不用手動輸入。</p>
           </div>
           <div class="flex flex-wrap gap-2.5">
+            <button type="button" id="scanSetupQrBtn" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition">
+              <i data-lucide="scan-line" class="w-4 h-4"></i>
+              <span data-i18n="btnScanSetupQr">開啟相機掃描 QR code</span>
+            </button>
             <button type="button" id="toggleSetupQrBtn" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center gap-1.5 transition">
               <i data-lucide="qr-code" class="w-4 h-4"></i>
               <span id="toggleSetupQrLabel" data-i18n="btnShowSetupQr">顯示設定 QR code</span>
@@ -549,6 +554,22 @@
 
   <!-- Toast Container -->
   <div id="toastWrap" role="status" aria-live="polite" aria-atomic="false" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center w-full max-w-sm px-4"></div>
+
+  <!-- QR Scanner Modal -->
+  <div id="scannerModal" role="dialog" aria-modal="true" aria-labelledby="scannerTitle" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3">
+      <h3 id="scannerTitle" class="text-base font-bold text-slate-900" data-i18n="scanTitle">掃描設定 QR code</h3>
+      <div class="relative rounded-xl overflow-hidden bg-black aspect-[3/4] max-h-[60vh] w-full">
+        <video id="scannerVideo" class="absolute inset-0 w-full h-full object-cover" playsinline muted autoplay></video>
+        <div class="absolute inset-8 border-2 border-white/80 rounded-2xl pointer-events-none"></div>
+      </div>
+      <canvas id="scannerCanvas" class="hidden"></canvas>
+      <p class="text-xs sm:text-sm text-slate-600" data-i18n="scanHint">把另一台裝置顯示的設定 QR code 對準框內，掃到後會跳出確認視窗。</p>
+      <div class="flex items-center justify-end">
+        <button type="button" id="scannerCloseBtn" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700" data-i18n="btnCloseScan">關閉相機</button>
+      </div>
+    </div>
+  </div>
 
   <!-- In-page Confirm Modal -->
   <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
@@ -647,6 +668,12 @@
         setupImportReplaceBody: '這台裝置已經有連接設定，套用後會取代現有的網址與密鑰，並從新的試算表讀取紀錄。',
         toastSetupInvalid: '這個設定連結無效，沒有變更任何設定',
         toastSetupSaved: '連接設定已儲存',
+        btnScanSetupQr: '開啟相機掃描 QR code',
+        scanTitle: '掃描設定 QR code',
+        scanHint: '把另一台裝置顯示的設定 QR code 對準框內，掃到後會跳出確認視窗。',
+        btnCloseScan: '關閉相機',
+        toastCameraDenied: '無法開啟相機，請允許相機權限後再試，或改用手機相機掃描',
+        toastScannerUnavailable: '掃描功能載入失敗，請改用手機相機掃描 QR code',
         toastNoSecret: '請先設定共用密鑰',
         btnSyncPending: '同步未上傳資料',
         btnPullSheet: '從試算表讀取',
@@ -823,6 +850,12 @@
         setupImportReplaceBody: 'This device already has connection settings. Applying this will replace the current URL and secret and load records from the new Sheet.',
         toastSetupInvalid: 'This setup link is invalid. Nothing was changed.',
         toastSetupSaved: 'Connection settings saved',
+        btnScanSetupQr: 'Open camera to scan QR code',
+        scanTitle: 'Scan setup QR code',
+        scanHint: 'Point the camera at the setup QR code shown on the other device. A confirmation will appear once scanned.',
+        btnCloseScan: 'Close camera',
+        toastCameraDenied: 'Could not open the camera. Allow camera access and try again, or scan with your phone camera.',
+        toastScannerUnavailable: 'Scanner failed to load. Please scan the QR code with your phone camera instead.',
         toastNoSecret: 'Please set the shared secret first',
         btnSyncPending: 'Sync Pending',
         btnPullSheet: 'Load from Sheet',
@@ -999,6 +1032,12 @@
         setupImportReplaceBody: 'Perangkat ini sudah punya pengaturan koneksi. Menerapkan ini akan mengganti URL dan kunci saat ini lalu mengambil catatan dari Sheet baru.',
         toastSetupInvalid: 'Tautan pengaturan ini tidak valid. Tidak ada yang diubah.',
         toastSetupSaved: 'Pengaturan koneksi tersimpan',
+        btnScanSetupQr: 'Buka kamera untuk pindai kode QR',
+        scanTitle: 'Pindai kode QR pengaturan',
+        scanHint: 'Arahkan kamera ke kode QR pengaturan di perangkat lain. Konfirmasi akan muncul setelah terpindai.',
+        btnCloseScan: 'Tutup kamera',
+        toastCameraDenied: 'Tidak bisa membuka kamera. Izinkan akses kamera lalu coba lagi, atau pindai dengan kamera HP.',
+        toastScannerUnavailable: 'Pemindai gagal dimuat. Pindai kode QR dengan kamera HP saja.',
         toastNoSecret: 'Silakan isi kunci bersama dulu',
         btnSyncPending: 'Sinkron Data Lokal',
         btnPullSheet: 'Ambil dari Sheet',
@@ -1545,19 +1584,8 @@
       }
     }
 
-    // 開頁時處理掃描進來的 #setup= 連結。回傳 true 表示已接手（跳過自動讀取）。
-    function handleSetupHash() {
-      const m = /(?:^#|&)setup=([^&]+)/.exec(location.hash || '');
-      if (!m) return false;
-      // 立刻清掉網址列的密鑰，避免留在瀏覽紀錄。
-      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-      let encoded = m[1];
-      try { encoded = decodeURIComponent(encoded); } catch (e) { /* 用原值繼續驗證 */ }
-      const parsed = parseSetupPayload(encoded);
-      if (!parsed) {
-        showToast(t('toastSetupInvalid'), 'error');
-        return false;
-      }
+
+    function applySetupPayload(parsed) {
       const replacing = !!(state.sheetUrl && state.sheetUrl !== parsed.url);
       openConfirm(
         t('setupImportTitle'),
@@ -1575,6 +1603,92 @@
           pullFromSheet();
         }
       );
+    }
+
+    // 網頁內相機掃描（桌面 App 與 Safari 儲存空間分開時，用這個重新認證）。
+    let scannerStream = null;
+    let scannerRaf = null;
+
+    function stopScanner() {
+      if (scannerRaf) cancelAnimationFrame(scannerRaf);
+      scannerRaf = null;
+      if (scannerStream) scannerStream.getTracks().forEach(track => track.stop());
+      scannerStream = null;
+      const video = document.getElementById('scannerVideo');
+      if (video) video.srcObject = null;
+      document.getElementById('scannerModal').classList.add('hidden');
+    }
+
+    function handleScannedText(text) {
+      const m = /(?:#|&|\?)setup=([^&\s]+)/.exec(text || '');
+      let parsed = null;
+      if (m) {
+        let encoded = m[1];
+        try { encoded = decodeURIComponent(encoded); } catch (e) { /* 用原值繼續驗證 */ }
+        parsed = parseSetupPayload(encoded);
+      }
+      stopScanner();
+      if (!parsed) {
+        showToast(t('toastSetupInvalid'), 'error');
+        return;
+      }
+      applySetupPayload(parsed);
+    }
+
+    async function startScanner() {
+      if (typeof jsQR !== 'function' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast(t('toastScannerUnavailable'), 'error');
+        return;
+      }
+      const modal = document.getElementById('scannerModal');
+      const video = document.getElementById('scannerVideo');
+      const canvas = document.getElementById('scannerCanvas');
+      modal.classList.remove('hidden');
+      try {
+        scannerStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+      } catch (e) {
+        stopScanner();
+        showToast(t('toastCameraDenied'), 'error');
+        return;
+      }
+      video.srcObject = scannerStream;
+      try { await video.play(); } catch (e) { /* autoplay 屬性會接手 */ }
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const tick = () => {
+        if (!scannerStream) return;
+        if (video.readyState >= 2 && video.videoWidth > 0) {
+          const scale = Math.min(1, 720 / video.videoWidth);
+          canvas.width = Math.round(video.videoWidth * scale);
+          canvas.height = Math.round(video.videoHeight * scale);
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          try {
+            const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+            if (code && code.data) { handleScannedText(code.data); return; }
+          } catch (e) { /* 下一幀再試 */ }
+        }
+        scannerRaf = requestAnimationFrame(tick);
+      };
+      scannerRaf = requestAnimationFrame(tick);
+    }
+
+    // 開頁時處理掃描進來的 #setup= 連結。回傳 true 表示已接手（跳過自動讀取）。
+    function handleSetupHash() {
+      const m = /(?:^#|&)setup=([^&]+)/.exec(location.hash || '');
+      if (!m) return false;
+      // 立刻清掉網址列的密鑰，避免留在瀏覽紀錄。
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      let encoded = m[1];
+      try { encoded = decodeURIComponent(encoded); } catch (e) { /* 用原值繼續驗證 */ }
+      const parsed = parseSetupPayload(encoded);
+      if (!parsed) {
+        showToast(t('toastSetupInvalid'), 'error');
+        return false;
+      }
+      applySetupPayload(parsed);
       return true;
     }
 
@@ -2537,6 +2651,9 @@
       });
 
       document.getElementById('pullSheetBtn').addEventListener('click', pullFromSheet);
+      document.getElementById('scanSetupQrBtn').addEventListener('click', startScanner);
+      document.getElementById('scannerCloseBtn').addEventListener('click', stopScanner);
+      window.addEventListener('pagehide', stopScanner);
       document.getElementById('toggleSetupQrBtn').addEventListener('click', () => {
         if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
         if (!state.sheetSecret) { showToast(t('toastNoSecret'), 'warn'); return; }
