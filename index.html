@@ -2,7 +2,14 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="長輩照護紀錄：攝入、排出、血壓與血氧的快速記錄與總覽。ElderCare Log / Catatan Perawatan." />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="照護紀錄" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpolyline points='10,34 24,34 29,20 36,46 41,34 54,34' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>長輩照護紀錄 | ElderCare Log | Catatan Perawatan</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -56,10 +63,10 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 id="hdrTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">長輩照護紀錄</h1>
-            <span id="syncDot" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0 cursor-pointer" title="Sync status">
+            <button type="button" id="syncDot" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 shrink-0 cursor-pointer" title="Sync status">
               <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
               <span id="syncLabel">本機模式</span>
-            </span>
+            </button>
           </div>
           <p id="hdrElder" class="text-xs text-slate-500 truncate">長輩：王阿嬤</p>
         </div>
@@ -67,28 +74,28 @@
 
       <!-- Language Switcher -->
       <div class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0" role="group" aria-label="Language switcher">
-        <button data-lang="zh" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all">中文</button>
-        <button data-lang="en" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all">EN</button>
-        <button data-lang="id" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all">ID</button>
+        <button type="button" data-lang="zh" aria-pressed="false" class="lang-btn px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition-all">中文</button>
+        <button type="button" data-lang="en" aria-pressed="false" class="lang-btn px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition-all">EN</button>
+        <button type="button" data-lang="id" aria-pressed="false" class="lang-btn px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition-all">ID</button>
       </div>
     </div>
 
     <!-- Desktop Navigation -->
     <nav class="hidden sm:block border-t border-slate-100 bg-white">
-      <div class="max-w-4xl mx-auto px-4 py-2 flex items-center gap-2">
-        <button data-tab="log" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+      <div class="max-w-4xl mx-auto px-4 py-2 flex items-center gap-2" role="tablist" data-i18n-aria="ariaMainNav" aria-label="主要導覽">
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-log" data-tab="log" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
           <i data-lucide="plus-circle" class="w-4 h-4"></i>
           <span data-i18n="navLog">快速記錄</span>
         </button>
-        <button data-tab="dashboard" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-dashboard" data-tab="dashboard" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
           <span data-i18n="navDashboard">今日總覽</span>
         </button>
-        <button data-tab="history" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-history" data-tab="history" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
           <i data-lucide="clipboard-list" class="w-4 h-4"></i>
           <span data-i18n="navHistory">記錄明細</span>
         </button>
-        <button data-tab="settings" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ml-auto">
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-settings" data-tab="settings" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ml-auto">
           <i data-lucide="settings" class="w-4 h-4"></i>
           <span data-i18n="navSettings">試算表設定</span>
         </button>
@@ -101,7 +108,7 @@
     <div id="sampleBanner" class="hidden mb-5 rounded-2xl bg-violet-50 border border-violet-200 px-4 py-3 text-sm font-semibold text-violet-800" data-i18n="sampleBanner">範例模式：這些是示範資料，不會同步到 Google Sheet，也不會混入正式紀錄。清空本機資料可離開範例模式。</div>
 
     <!-- TAB 1: QUICK LOG -->
-    <section id="tab-log" class="tab-panel space-y-5">
+    <section id="tab-log" role="tabpanel" class="tab-panel space-y-5">
       <!-- Today mini summary bar -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="bg-white rounded-2xl p-3.5 border border-teal-100 card-shadow">
@@ -124,6 +131,7 @@
             <span data-i18n="miniBP">最新血壓</span>
           </div>
           <div class="mt-1 text-xl font-bold tabular-nums text-slate-900" id="miniBPVal">--/--</div>
+          <div class="mt-0.5 text-xs text-slate-500 tabular-nums" id="miniBPTime">--</div>
         </div>
         <div class="bg-white rounded-2xl p-3.5 border border-sky-100 card-shadow">
           <div class="flex items-center gap-1.5 text-sky-600 text-xs font-medium">
@@ -131,6 +139,7 @@
             <span data-i18n="miniSpO2">最新血氧</span>
           </div>
           <div class="mt-1 text-xl font-bold tabular-nums text-slate-900" id="miniSpO2Val">--%</div>
+          <div class="mt-0.5 text-xs text-slate-500 tabular-nums" id="miniSpO2Time">--</div>
         </div>
       </div>
 
@@ -274,7 +283,7 @@
 
         <div id="editingBanner" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-sm font-semibold text-amber-800 flex items-center justify-between gap-3">
           <span data-i18n="editingBanner">正在編輯紀錄，儲存後會更新同一筆</span>
-          <button type="button" id="cancelEditBtn" class="px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-bold shrink-0" data-i18n="btnCancelEdit">取消編輯</button>
+          <button type="button" id="cancelEditBtn" class="px-3.5 py-2.5 min-h-[44px] rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-bold shrink-0" data-i18n="btnCancelEdit">取消編輯</button>
         </div>
 
         <!-- Submit Button -->
@@ -286,12 +295,12 @@
     </section>
 
     <!-- TAB 2: DASHBOARD -->
-    <section id="tab-dashboard" class="tab-panel hidden space-y-5">
+    <section id="tab-dashboard" role="tabpanel" class="tab-panel hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-bold text-slate-900" data-i18n="dashTitle">健康與水分總覽</h2>
         <div class="flex items-center gap-2">
           <label for="dashDate" class="text-xs font-semibold text-slate-500" data-i18n="labelDate">日期</label>
-          <input type="date" id="dashDate" class="h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:border-teal-600 outline-none" />
+          <input type="date" id="dashDate" class="h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:border-teal-600 outline-none" />
         </div>
       </div>
 
@@ -336,7 +345,9 @@
             <span data-i18n="kpiVitals">最新生命徵象</span>
           </div>
           <div class="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-slate-900" id="kpiBPVal">--/--</div>
-          <div class="mt-1 text-xs font-medium text-sky-700" id="kpiSpO2Line">SpO2: --%</div>
+          <div class="mt-0.5 text-xs text-slate-500 tabular-nums" id="kpiBPTime">--</div>
+          <div class="mt-1.5 text-xs font-medium text-sky-700" id="kpiSpO2Line">SpO2: --%</div>
+          <div class="mt-0.5 text-xs text-slate-500 tabular-nums" id="kpiSpO2Time">--</div>
         </div>
       </div>
 
@@ -348,7 +359,8 @@
             <span data-i18n="chartIOTitle">近 7 日攝入 / 排出對照 (mL)</span>
           </h3>
           <div class="relative h-64 w-full">
-            <canvas id="ioChart"></canvas>
+            <canvas id="ioChart" role="img" data-i18n-aria="chartIoAria" aria-label="近 7 日攝入與排出圖表"></canvas>
+            <div id="ioChartFallback" class="hidden absolute inset-0 flex items-center justify-center text-center text-sm text-slate-500 px-4" data-i18n="chartUnavailable">圖表載入失敗，數值總覽仍可使用。</div>
           </div>
         </div>
 
@@ -358,17 +370,18 @@
             <span data-i18n="chartVitalsTitle">血壓與血氧趨勢</span>
           </h3>
           <div class="relative h-64 w-full">
-            <canvas id="vitalsChart"></canvas>
+            <canvas id="vitalsChart" role="img" data-i18n-aria="chartVitalsAria" aria-label="血壓與血氧趨勢圖表"></canvas>
+            <div id="vitalsChartFallback" class="hidden absolute inset-0 flex items-center justify-center text-center text-sm text-slate-500 px-4" data-i18n="chartUnavailable">圖表載入失敗，數值總覽仍可使用。</div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- TAB 3: HISTORY -->
-    <section id="tab-history" class="tab-panel hidden space-y-4">
+    <section id="tab-history" role="tabpanel" class="tab-panel hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-bold text-slate-900" data-i18n="histTitle">歷史紀錄明細</h2>
-        <button type="button" id="exportCsvBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 card-shadow transition">
+        <button type="button" id="exportCsvBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 card-shadow transition">
           <i data-lucide="download" class="w-4 h-4 text-teal-700"></i>
           <span data-i18n="btnExportCsv">匯出 CSV</span>
         </button>
@@ -376,24 +389,26 @@
 
       <!-- Filters -->
       <div class="bg-white rounded-2xl p-3.5 border border-slate-100 card-shadow flex flex-wrap items-center gap-2.5">
-        <select id="filterType" class="h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600">
+        <select id="filterType" class="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600">
           <option value="all" data-i18n="filterAll">全部類型</option>
           <option value="intake" data-i18n="typeIntake">攝入量</option>
           <option value="output" data-i18n="typeOutput">排出量</option>
           <option value="bp" data-i18n="typeBP">血壓 / 心率</option>
           <option value="spo2" data-i18n="typeSpO2">血氧 / 體溫</option>
         </select>
-        <input type="date" id="filterDate" class="h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600" />
-        <button type="button" id="clearFilterBtn" class="h-10 px-3 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition" data-i18n="btnClearFilter">清除篩選</button>
+        <input type="search" id="filterSearch" data-i18n-ph="histSearchPh" data-i18n-aria="ariaHistSearch" placeholder="搜尋照護者、備註或種類…" aria-label="搜尋歷史紀錄" class="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600 flex-1 min-w-[160px]" />
+        <input type="date" id="filterDate" class="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600" />
+        <button type="button" id="clearFilterBtn" class="h-11 px-3.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition" data-i18n="btnClearFilter">清除篩選</button>
         <span id="histCountBadge" class="ml-auto text-xs font-semibold text-slate-500 tabular-nums">0 筆</span>
       </div>
 
       <!-- Record List -->
       <div id="historyList" class="space-y-2.5"></div>
+      <button type="button" id="showMoreBtn" class="hidden w-full h-12 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 text-sm font-semibold text-slate-700 card-shadow transition"></button>
     </section>
 
     <!-- TAB 4: GOOGLE SHEETS SETTINGS -->
-    <section id="tab-settings" class="tab-panel hidden space-y-5">
+    <section id="tab-settings" role="tabpanel" class="tab-panel hidden space-y-5">
       <!-- Elder Profile -->
       <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 card-shadow space-y-4">
         <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -463,7 +478,7 @@
           <div class="pt-2">
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-xs font-mono font-semibold text-slate-500">Code.gs</span>
-              <button type="button" id="copyGasBtn" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1 transition">
+              <button type="button" id="copyGasBtn" class="px-3.5 py-2.5 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1 transition">
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                 <span data-i18n="btnCopyCode">複製程式碼</span>
               </button>
@@ -480,8 +495,8 @@
           <p class="text-xs text-slate-500" data-i18n="backupDesc">備份包含紀錄、基本資料與待刪除清單，不含試算表網址與密鑰。</p>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" id="exportJsonBtn" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition" data-i18n="btnExportJson">匯出備份</button>
-          <button type="button" id="importJsonBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" data-i18n="btnImportJson">匯入備份</button>
+          <button type="button" id="exportJsonBtn" class="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition" data-i18n="btnExportJson">匯出備份</button>
+          <button type="button" id="importJsonBtn" class="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" data-i18n="btnImportJson">匯入備份</button>
           <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" />
         </div>
       </div>
@@ -493,8 +508,8 @@
           <p class="text-xs text-slate-500" data-i18n="dataMgmtDesc">可重新載入 3 日範例資料，或清空本機紀錄重新開始。</p>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" id="loadSampleBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" data-i18n="btnLoadSample">載入範例資料</button>
-          <button type="button" id="clearAllBtn" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition" data-i18n="btnClearAll">清空本機資料</button>
+          <button type="button" id="loadSampleBtn" class="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" data-i18n="btnLoadSample">載入範例資料</button>
+          <button type="button" id="clearAllBtn" class="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition" data-i18n="btnClearAll">清空本機資料</button>
         </div>
       </div>
     </section>
@@ -502,20 +517,20 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 nav-bottom">
-    <div class="grid grid-cols-4 h-16">
-      <button data-tab="log" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+    <div class="grid grid-cols-4 h-16" role="tablist" data-i18n-aria="ariaMainNav" aria-label="主要導覽">
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-log" data-tab="log" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
         <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="plus-circle" class="w-5 h-5"></i></span>
         <span data-i18n="navLogShort">記錄</span>
       </button>
-      <button data-tab="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-dashboard" data-tab="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
         <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="bar-chart-3" class="w-5 h-5"></i></span>
         <span data-i18n="navDashShort">總覽</span>
       </button>
-      <button data-tab="history" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-history" data-tab="history" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
         <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="clipboard-list" class="w-5 h-5"></i></span>
         <span data-i18n="navHistShort">明細</span>
       </button>
-      <button data-tab="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-settings" data-tab="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
         <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="settings" class="w-5 h-5"></i></span>
         <span data-i18n="navSetShort">設定</span>
       </button>
@@ -523,16 +538,16 @@
   </nav>
 
   <!-- Toast Container -->
-  <div id="toastWrap" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center w-full max-w-sm px-4"></div>
+  <div id="toastWrap" role="status" aria-live="polite" aria-atomic="false" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center w-full max-w-sm px-4"></div>
 
   <!-- In-page Confirm Modal -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <h3 id="modalTitle" class="text-base font-bold text-slate-900">確認刪除</h3>
       <p id="modalBody" class="text-sm text-slate-600">確定要刪除這筆記錄嗎？</p>
       <div class="flex items-center justify-end gap-2">
-        <button type="button" id="modalCancel" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700">取消</button>
-        <button type="button" id="modalConfirm" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-semibold text-white">確認</button>
+        <button type="button" id="modalCancel" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700">取消</button>
+        <button type="button" id="modalConfirm" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-semibold text-white">確認</button>
       </div>
     </div>
   </div>
@@ -784,7 +799,7 @@ function formatTimeCell(v) {
         chartIOTitle: '近 7 日攝入 / 排出對照 (mL)',
         chartVitalsTitle: '血壓與血氧趨勢',
         histTitle: '歷史紀錄明細',
-        btnExportCsv: '匯出 CSV',
+        btnExportCsv: '匯出 CSV（目前篩選）',
         filterAll: '全部類型',
         btnClearFilter: '清除篩選',
         emptyHist: '目前沒有符合條件的紀錄',
@@ -867,6 +882,26 @@ function formatTimeCell(v) {
         toastSyncPartial: '部分資料尚未確認同步，將保留待同步狀態',
         ariaEdit: '編輯',
         ariaDelete: '刪除',
+        measuredOn: '量測於',
+        latestNotSelected: '最近一次（非所選日期）',
+        alertSpO2Date: '{date} 有血氧偏低紀錄（{v}%），請密切觀察呼吸狀況。',
+        alertBPDate: '{date} 有血壓偏高紀錄（{v} mmHg），請留意長輩是否不適。',
+        toastBpOrder: '收縮壓（高壓）必須大於舒張壓（低壓），請確認是否填反',
+        toastFutureDateTime: '日期時間不能是未來，請確認後再儲存',
+        toastMaxReached: '已達上限 {max} mL',
+        histSearchPh: '搜尋照護者、備註或種類…',
+        ariaHistSearch: '搜尋歷史紀錄',
+        btnShowMore: '顯示更多（還有 {n} 筆）',
+        showingN: '顯示 {shown} / {total} 筆記錄',
+        chartUnavailable: '圖表載入失敗，數值總覽仍可使用。',
+        chartIoAria: '近 7 日攝入與排出圖表',
+        chartVitalsAria: '血壓與血氧趨勢圖表',
+        ariaMainNav: '主要導覽',
+        ariaSyncSettings: '同步狀態，開啟設定',
+        toastCsvExported: '已匯出 {n} 筆紀錄（目前篩選）',
+        pulseShort: '心跳',
+        sysShort: '收縮壓',
+        diaShort: '舒張壓',
         intakeCats: [
           { key: 'water', label: '開水' },
           { key: 'milk', label: '牛奶/營養品' },
@@ -932,7 +967,7 @@ function formatTimeCell(v) {
         chartIOTitle: '7-Day Intake vs Output (mL)',
         chartVitalsTitle: 'Blood Pressure & SpO2 Trend',
         histTitle: 'Record History',
-        btnExportCsv: 'Export CSV',
+        btnExportCsv: 'Export CSV (current filter)',
         filterAll: 'All Types',
         btnClearFilter: 'Clear Filters',
         emptyHist: 'No records match your filters',
@@ -1015,6 +1050,26 @@ function formatTimeCell(v) {
         toastSyncPartial: 'Some data is not confirmed synced yet and stays pending',
         ariaEdit: 'Edit',
         ariaDelete: 'Delete',
+        measuredOn: 'Measured',
+        latestNotSelected: 'Most recent (not the selected date)',
+        alertSpO2Date: 'Low SpO2 recorded on {date} ({v}%). Monitor breathing closely.',
+        alertBPDate: 'High blood pressure recorded on {date} ({v} mmHg). Check how they feel.',
+        toastBpOrder: 'Systolic (upper) must be higher than diastolic (lower) — check for swapped values',
+        toastFutureDateTime: 'Date and time cannot be in the future — please check before saving',
+        toastMaxReached: 'Maximum reached ({max} mL)',
+        histSearchPh: 'Search caregiver, notes or category…',
+        ariaHistSearch: 'Search history records',
+        btnShowMore: 'Show more ({n} remaining)',
+        showingN: 'Showing {shown} of {total} records',
+        chartUnavailable: 'Chart failed to load; the numeric summary above still works.',
+        chartIoAria: '7-day intake and output chart',
+        chartVitalsAria: 'Blood pressure and SpO2 trend chart',
+        ariaMainNav: 'Main navigation',
+        ariaSyncSettings: 'Sync status, open settings',
+        toastCsvExported: 'Exported {n} records (current filter)',
+        pulseShort: 'Pulse',
+        sysShort: 'Systolic',
+        diaShort: 'Diastolic',
         intakeCats: [
           { key: 'water', label: 'Water' },
           { key: 'milk', label: 'Milk/Formula' },
@@ -1080,7 +1135,7 @@ function formatTimeCell(v) {
         chartIOTitle: 'Perbandingan 7 Hari (mL)',
         chartVitalsTitle: 'Tren Tensi & Oksigen',
         histTitle: 'Riwayat Catatan',
-        btnExportCsv: 'Unduh CSV',
+        btnExportCsv: 'Unduh CSV (filter saat ini)',
         filterAll: 'Semua Jenis',
         btnClearFilter: 'Hapus Filter',
         emptyHist: 'Belum ada catatan yang cocok',
@@ -1163,6 +1218,26 @@ function formatTimeCell(v) {
         toastSyncPartial: 'Sebagian data belum terkonfirmasi tersinkron dan tetap tertunda',
         ariaEdit: 'Edit',
         ariaDelete: 'Hapus',
+        measuredOn: 'Diukur',
+        latestNotSelected: 'Terbaru (bukan tanggal yang dipilih)',
+        alertSpO2Date: 'Oksigen rendah pada {date} ({v}%). Pantau pernapasan.',
+        alertBPDate: 'Tensi tinggi pada {date} ({v} mmHg). Periksa kondisi lansia.',
+        toastBpOrder: 'Sistolik (atas) harus lebih tinggi dari diastolik (bawah) — periksa apakah tertukar',
+        toastFutureDateTime: 'Tanggal dan jam tidak boleh di masa depan — periksa sebelum menyimpan',
+        toastMaxReached: 'Sudah mencapai batas maksimum {max} mL',
+        histSearchPh: 'Cari perawat, catatan, atau jenis…',
+        ariaHistSearch: 'Cari riwayat catatan',
+        btnShowMore: 'Tampilkan lagi ({n} tersisa)',
+        showingN: 'Menampilkan {shown} dari {total} catatan',
+        chartUnavailable: 'Grafik gagal dimuat; ringkasan angka di atas tetap bisa digunakan.',
+        chartIoAria: 'Grafik cairan masuk dan keluar 7 hari',
+        chartVitalsAria: 'Grafik tren tensi dan oksigen',
+        ariaMainNav: 'Navigasi utama',
+        ariaSyncSettings: 'Status sinkronisasi, buka pengaturan',
+        toastCsvExported: 'Berhasil mengunduh {n} catatan (filter saat ini)',
+        pulseShort: 'Nadi',
+        sysShort: 'Sistolik',
+        diaShort: 'Diastolik',
         intakeCats: [
           { key: 'water', label: 'Air Putih' },
           { key: 'milk', label: 'Susu/Nutrisi' },
@@ -1221,6 +1296,8 @@ function formatTimeCell(v) {
     let storageRecovered = false;
     let lastStorageToastAt = 0;
 
+    const HISTORY_PAGE_SIZE = 50;
+    let historyShowLimit = HISTORY_PAGE_SIZE;
     let ioChartInst = null;
     let vitalsChartInst = null;
     let modalCallback = null;
@@ -1237,6 +1314,55 @@ function formatTimeCell(v) {
       d.setDate(d.getDate() - daysAgo);
       return getDateStr(d);
     }
+    // batch3-helpers-start (pure helpers; extracted by local logic tests)
+    // 以指定日期為終點往前推 daysAgo 天（本地時區，避免 UTC 換日誤差）。
+    function shiftDateFrom(baseDateStr, daysAgo) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(baseDateStr || ''));
+      if (!m) return shiftDate(daysAgo);
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      d.setDate(d.getDate() - daysAgo);
+      return getDateStr(d);
+    }
+    // 近 7 日（含終點日），終點 = 總覽所選日期。
+    function sevenDaysEnding(endDateStr) {
+      const days = [];
+      for (let i = 6; i >= 0; i--) days.push(shiftDateFrom(endDateStr, i));
+      return days;
+    }
+    // 所選日期「當天或之前」最新的一筆；不拿所選日期之後的量測冒充。
+    function pickLatestAsOf(records, type, targetDate) {
+      const list = (records || []).filter(r => r && r.type === type && String(r.date || '') <= String(targetDate || ''));
+      list.sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+      return list[0] || null;
+    }
+    function formatMeasuredAt(rec) {
+      return rec ? `${rec.date || ''} ${rec.time || ''}`.trim() : '--';
+    }
+    // 未來時間檢查：容許 5 分鐘時鐘誤差，超過視為未來。
+    function isFutureDateTime(dateStr, timeStr, now) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+      const tm = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(timeStr || ''));
+      if (!m || !tm) return false;
+      const when = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(tm[1]), Number(tm[2]));
+      const ref = now instanceof Date ? now : new Date();
+      return when.getTime() - ref.getTime() > 5 * 60 * 1000;
+    }
+    function validateBpOrder(sys, dia) {
+      return Number(sys) > Number(dia);
+    }
+    function clampPresetValue(current, add, max) {
+      const cap = Number(max) > 0 ? Number(max) : Infinity;
+      return Math.min(cap, (Number(current) || 0) + (Number(add) || 0));
+    }
+    // 歷史搜尋：照護者、備註、分類 key，加上呼叫端提供的在地化標籤文字。
+    function recordMatchesSearch(rec, query, extraText) {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return true;
+      const hay = [rec.caregiver || '', rec.notes || '', rec.intakeCat || '', rec.outputCat || '', extraText || '']
+        .join(' ').toLowerCase();
+      return q.split(/\s+/).every(term => hay.includes(term));
+    }
+    // batch3-helpers-end
     function newRecordId() {
       if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
       return 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
@@ -1432,6 +1558,7 @@ function formatTimeCell(v) {
         ? 'bg-amber-600 text-white'
         : 'bg-teal-800 text-white';
       div.className = `toast-anim px-4 py-2.5 rounded-2xl text-sm font-semibold shadow-lg pointer-events-auto ${colors}`;
+      div.setAttribute('role', variant === 'error' ? 'alert' : 'status');
       div.textContent = msg;
       wrap.appendChild(div);
       setTimeout(() => {
@@ -1448,6 +1575,7 @@ function formatTimeCell(v) {
       document.getElementById('modalConfirm').textContent = t('btnConfirm');
       modalCallback = onConfirm;
       document.getElementById('confirmModal').classList.remove('hidden');
+      document.getElementById('modalCancel').focus();
     }
 
     function closeConfirm() {
@@ -1574,6 +1702,7 @@ function formatTimeCell(v) {
     // Rendering Functions
     // =====================================================
     function applyLanguage() {
+      document.documentElement.lang = state.lang === 'en' ? 'en' : state.lang === 'id' ? 'id' : 'zh-Hant';
       document.getElementById('hdrTitle').textContent = t('appTitle');
       document.getElementById('hdrElder').textContent = `${t('elderPrefix')}${state.elderName || '—'}`;
       document.getElementById('inputNotes').placeholder = t('phNotes');
@@ -1582,10 +1711,20 @@ function formatTimeCell(v) {
         const key = el.getAttribute('data-i18n');
         el.textContent = t(key);
       });
+      document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+        el.placeholder = t(el.getAttribute('data-i18n-ph'));
+      });
+      document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+        el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+      });
+      const syncDotEl = document.getElementById('syncDot');
+      syncDotEl.setAttribute('aria-label', t('ariaSyncSettings'));
+      syncDotEl.title = t('ariaSyncSettings');
 
       document.querySelectorAll('.lang-btn').forEach(btn => {
         const active = btn.dataset.lang === state.lang;
-        btn.className = `lang-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = `lang-btn px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition-all ${
           active ? 'bg-teal-700 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200'
         }`;
       });
@@ -1604,12 +1743,12 @@ function formatTimeCell(v) {
       const pill = document.getElementById('sheetStatusPill');
       if (state.sheetUrl && state.sheetSecret) {
         dot.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${pending ? 'bg-amber-500' : 'bg-emerald-500'}"></span><span>${pending ? pending + t('syncPending') : t('syncConnected')}</span>`;
-        dot.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 cursor-pointer ${pending ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`;
+        dot.className = `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium shrink-0 cursor-pointer ${pending ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`;
         pill.textContent = t('sheetStatusOn');
         pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 shrink-0';
       } else {
         dot.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>${t('syncLocal')}</span>`;
-        dot.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0 cursor-pointer';
+        dot.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 shrink-0 cursor-pointer';
         pill.textContent = t('sheetStatusOff');
         pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 shrink-0';
       }
@@ -1620,7 +1759,7 @@ function formatTimeCell(v) {
       const inWrap = document.getElementById('intakeCatChips');
       inWrap.innerHTML = I18N[state.lang].intakeCats.map(c => `
         <button type="button" data-cat-type="intake" data-cat="${c.key}"
-          class="cat-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${
+          class="cat-chip px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold border transition ${
             state.intakeCat === c.key
               ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
               : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -1630,7 +1769,7 @@ function formatTimeCell(v) {
       const outWrap = document.getElementById('outputCatChips');
       outWrap.innerHTML = I18N[state.lang].outputCats.map(c => `
         <button type="button" data-cat-type="output" data-cat="${c.key}"
-          class="cat-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${
+          class="cat-chip px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold border transition ${
             state.outputCat === c.key
               ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
               : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -1641,7 +1780,7 @@ function formatTimeCell(v) {
     function renderQuickNotes() {
       const wrap = document.getElementById('quickNoteChips');
       wrap.innerHTML = I18N[state.lang].quickNotes.map(note => `
-        <button type="button" data-qnote="${note}" class="qnote-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-medium text-slate-600 transition">+ ${note}</button>
+        <button type="button" data-qnote="${note}" class="qnote-btn px-3 py-2 min-h-[40px] rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-medium text-slate-600 transition">+ ${note}</button>
       `).join('');
     }
 
@@ -1660,6 +1799,9 @@ function formatTimeCell(v) {
       document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
         btn.classList.toggle('active-tab-mobile', btn.dataset.tab === tab);
         btn.classList.toggle('text-slate-500', btn.dataset.tab !== tab);
+      });
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.setAttribute('aria-selected', btn.dataset.tab === tab ? 'true' : 'false');
       });
 
       if (tab === 'dashboard') renderDashboard();
@@ -1706,6 +1848,11 @@ function formatTimeCell(v) {
       const box = document.getElementById('bpFeedback');
       if (!sys || !dia) { box.classList.add('hidden'); return; }
       box.classList.remove('hidden');
+      if (!validateBpOrder(sys, dia)) {
+        box.className = 'rounded-xl px-4 py-2.5 text-sm font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+        box.textContent = `⚠ ${t('toastBpOrder')}`;
+        return;
+      }
       if (sys >= 140 || dia >= 90) {
         box.className = 'rounded-xl px-4 py-2.5 text-sm font-semibold bg-rose-50 text-rose-800 border border-rose-200';
         box.textContent = `⚠ ${t('bpHigh')}`;
@@ -1753,7 +1900,9 @@ function formatTimeCell(v) {
       document.getElementById('miniIntakeVal').textContent = intake.toLocaleString();
       document.getElementById('miniOutputVal').textContent = output.toLocaleString();
       document.getElementById('miniBPVal').textContent = latestBp ? `${latestBp.sys}/${latestBp.dia}` : '--/--';
+      document.getElementById('miniBPTime').textContent = latestBp ? `${t('measuredOn')} ${formatMeasuredAt(latestBp)}` : '--';
       document.getElementById('miniSpO2Val').textContent = latestSpo2 ? `${latestSpo2.spo2}%` : '--%';
+      document.getElementById('miniSpO2Time').textContent = latestSpo2 ? `${t('measuredOn')} ${formatMeasuredAt(latestSpo2)}` : '--';
     }
 
     function renderDashboard() {
@@ -1778,17 +1927,23 @@ function formatTimeCell(v) {
       balEl.className = `mt-2 text-2xl sm:text-3xl font-bold tabular-nums ${balance > 0 ? 'text-teal-700' : balance < 0 ? 'text-amber-700' : 'text-slate-700'}`;
       document.getElementById('kpiBalanceNote').textContent = balance > 0 ? t('balPositive') : balance < 0 ? t('balNegative') : t('balEven');
 
-      const bpDay = sortRecordsDesc(dayRecs.filter(r => r.type === 'bp'))[0] || sortRecordsDesc(state.records.filter(r => r.type === 'bp'))[0];
-      const spo2Day = sortRecordsDesc(dayRecs.filter(r => r.type === 'spo2'))[0] || sortRecordsDesc(state.records.filter(r => r.type === 'spo2'))[0];
+      // 所選日期當天或之前最新一筆；若不是所選日期當天，明確標示。
+      const bpDay = pickLatestAsOf(state.records, 'bp', targetDate);
+      const spo2Day = pickLatestAsOf(state.records, 'spo2', targetDate);
+      const vitalTimeText = rec => !rec ? '--'
+        : `${rec.date !== targetDate ? t('latestNotSelected') + ' · ' : ''}${t('measuredOn')} ${formatMeasuredAt(rec)}`;
       document.getElementById('kpiBPVal').textContent = bpDay ? `${bpDay.sys}/${bpDay.dia}` : '--/--';
+      document.getElementById('kpiBPTime').textContent = vitalTimeText(bpDay);
       document.getElementById('kpiSpO2Line').textContent = spo2Day ? `SpO2: ${spo2Day.spo2}%${spo2Day.temp ? ' · ' + spo2Day.temp + '°C' : ''}` : 'SpO2: --%';
+      document.getElementById('kpiSpO2Time').textContent = vitalTimeText(spo2Day);
 
       // Alert banner
       const alerts = [];
       const lowSpo2 = dayRecs.find(r => r.type === 'spo2' && Number(r.spo2) <= 94);
       const highBp = dayRecs.find(r => r.type === 'bp' && (Number(r.sys) >= 140 || Number(r.dia) >= 90));
-      if (lowSpo2) alerts.push(t('alertSpO2').replace('{v}', lowSpo2.spo2));
-      if (highBp) alerts.push(t('alertBP').replace('{v}', `${highBp.sys}/${highBp.dia}`));
+      const isToday = targetDate === getDateStr();
+      if (lowSpo2) alerts.push((isToday ? t('alertSpO2') : t('alertSpO2Date').replace('{date}', targetDate)).replace('{v}', lowSpo2.spo2));
+      if (highBp) alerts.push((isToday ? t('alertBP') : t('alertBPDate').replace('{date}', targetDate)).replace('{v}', `${highBp.sys}/${highBp.dia}`));
 
       const alertBox = document.getElementById('dashAlert');
       if (alerts.length) {
@@ -1798,13 +1953,26 @@ function formatTimeCell(v) {
         alertBox.classList.add('hidden');
       }
 
-      renderCharts();
+      try {
+        renderCharts(targetDate);
+      } catch (e) {
+        document.getElementById('ioChartFallback').classList.remove('hidden');
+        document.getElementById('vitalsChartFallback').classList.remove('hidden');
+      }
     }
 
-    function renderCharts() {
-      // 7-day I/O bar chart
-      const days = [];
-      for (let i = 6; i >= 0; i--) days.push(shiftDate(i));
+    function renderCharts(endDate) {
+      const targetDate = endDate || document.getElementById('dashDate').value || getDateStr();
+      // Chart.js CDN 載入失敗時降級：顯示文字提示，不讓總覽頁當掉。
+      if (typeof Chart === 'undefined') {
+        document.getElementById('ioChartFallback').classList.remove('hidden');
+        document.getElementById('vitalsChartFallback').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('ioChartFallback').classList.add('hidden');
+      document.getElementById('vitalsChartFallback').classList.add('hidden');
+      // 7-day I/O bar chart（以所選日期為終點）
+      const days = sevenDaysEnding(targetDate);
       const labels7 = days.map(d => d.slice(5));
       const intake7 = days.map(d => state.records.filter(r => r.date === d && r.type === 'intake').reduce((s, r) => s + (Number(r.intakeMl) || 0), 0));
       const output7 = days.map(d => state.records.filter(r => r.date === d && r.type === 'output').reduce((s, r) => s + (Number(r.outputMl) || 0), 0));
@@ -1833,7 +2001,7 @@ function formatTimeCell(v) {
 
       // Vitals line chart
       const vitalsRecs = [...state.records]
-        .filter(r => r.type === 'bp' || r.type === 'spo2')
+        .filter(r => (r.type === 'bp' || r.type === 'spo2') && String(r.date || '') <= targetDate)
         .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
         .slice(-14);
 
@@ -1849,8 +2017,8 @@ function formatTimeCell(v) {
         data: {
           labels: vLabels,
           datasets: [
-            { label: 'Sys (mmHg)', data: sysData, borderColor: '#e11d48', backgroundColor: '#e11d48', spanGaps: true, tension: 0.3, pointRadius: 4 },
-            { label: 'Dia (mmHg)', data: diaData, borderColor: '#fb7185', backgroundColor: '#fb7185', borderDash: [4, 4], spanGaps: true, tension: 0.3, pointRadius: 3 },
+            { label: `${t('sysShort')} (mmHg)`, data: sysData, borderColor: '#e11d48', backgroundColor: '#e11d48', spanGaps: true, tension: 0.3, pointRadius: 4 },
+            { label: `${t('diaShort')} (mmHg)`, data: diaData, borderColor: '#fb7185', backgroundColor: '#fb7185', borderDash: [4, 4], spanGaps: true, tension: 0.3, pointRadius: 3 },
             { label: 'SpO2 (%)', data: spo2Data, borderColor: '#0284c7', backgroundColor: '#0284c7', spanGaps: true, tension: 0.3, pointRadius: 4 }
           ]
         },
@@ -1866,14 +2034,40 @@ function formatTimeCell(v) {
       });
     }
 
-    function renderHistory() {
+    // 歷史篩選（類型 + 日期 + 文字搜尋）；CSV 匯出共用同一份結果。
+    function getFilteredHistory() {
       const fType = document.getElementById('filterType').value;
       const fDate = document.getElementById('filterDate').value;
+      const query = document.getElementById('filterSearch').value;
       let list = sortRecordsDesc(state.records);
       if (fType !== 'all') list = list.filter(r => r.type === fType);
       if (fDate) list = list.filter(r => r.date === fDate);
+      if (query.trim()) {
+        list = list.filter(r => {
+          const typeLabel = r.type === 'intake' ? t('typeIntake')
+            : r.type === 'output' ? t('typeOutput')
+            : r.type === 'bp' ? t('typeBP') : t('typeSpO2');
+          const catLabel = r.type === 'intake' ? getCatLabel('intake', r.intakeCat)
+            : r.type === 'output' ? getCatLabel('output', r.outputCat) : '';
+          return recordMatchesSearch(r, query, `${typeLabel} ${catLabel}`);
+        });
+      }
+      return list;
+    }
 
-      document.getElementById('histCountBadge').textContent = `${list.length} ${t('recordsUnit')}`;
+    function renderHistory() {
+      const list = getFilteredHistory();
+      const shown = list.slice(0, historyShowLimit);
+      document.getElementById('histCountBadge').textContent = shown.length < list.length
+        ? t('showingN').replace('{shown}', shown.length).replace('{total}', list.length)
+        : `${list.length} ${t('recordsUnit')}`;
+      const showMoreBtn = document.getElementById('showMoreBtn');
+      if (shown.length < list.length) {
+        showMoreBtn.textContent = t('btnShowMore').replace('{n}', list.length - shown.length);
+        showMoreBtn.classList.remove('hidden');
+      } else {
+        showMoreBtn.classList.add('hidden');
+      }
       const wrap = document.getElementById('historyList');
       if (!list.length) {
         wrap.innerHTML = `<div class="bg-white rounded-2xl p-10 text-center text-sm text-slate-400 border border-slate-100">${t('emptyHist')}</div>`;
@@ -1887,7 +2081,7 @@ function formatTimeCell(v) {
         spo2: { icon: 'wind', cls: 'bg-sky-50 text-sky-600' }
       };
 
-      wrap.innerHTML = list.map(r => {
+      wrap.innerHTML = shown.map(r => {
         const meta = iconMap[r.type] || iconMap.intake;
         let mainVal = '', subVal = '';
         if (r.type === 'intake') {
@@ -1898,16 +2092,16 @@ function formatTimeCell(v) {
           subVal = getCatLabel('output', r.outputCat);
         } else if (r.type === 'bp') {
           mainVal = `${r.sys}/${r.dia} mmHg`;
-          subVal = r.pulse ? `Pulse ${r.pulse} bpm` : t('typeBP');
+          subVal = r.pulse ? `${t('pulseShort')} ${r.pulse} bpm` : t('typeBP');
         } else if (r.type === 'spo2') {
           mainVal = `SpO2 ${r.spo2}%`;
           subVal = r.temp ? `${r.temp}°C` : t('typeSpO2');
         }
         const syncBadge = r.sample
-          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-violet-50 text-violet-700">${t('sampleTag')}</span>`
+          ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-violet-50 text-violet-700">${t('sampleTag')}</span>`
           : r.synced
-          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">${t('syncedTag')}</span>`
-          : `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${t('pendingTag')}</span>`;
+          ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">${t('syncedTag')}</span>`
+          : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500">${t('pendingTag')}</span>`;
 
         return `
           <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-100 card-shadow flex items-center gap-3">
@@ -1926,10 +2120,10 @@ function formatTimeCell(v) {
                 ${r.notes ? `<span class="text-slate-700">· ${escapeHtml(r.notes)}</span>` : ''}
               </div>
             </div>
-            <button type="button" data-edit-id="${escapeHtml(r.id || '')}" class="edit-btn w-9 h-9 rounded-xl text-slate-400 hover:text-teal-700 hover:bg-teal-50 flex items-center justify-center shrink-0 transition" aria-label="${escapeHtml(t('ariaEdit'))}">
+            <button type="button" data-edit-id="${escapeHtml(r.id || '')}" class="edit-btn w-11 h-11 rounded-xl text-slate-400 hover:text-teal-700 hover:bg-teal-50 flex items-center justify-center shrink-0 transition" aria-label="${escapeHtml(t('ariaEdit'))}">
               <i data-lucide="pencil" class="w-4 h-4"></i>
             </button>
-            <button type="button" data-del-id="${escapeHtml(r.id || '')}" class="del-btn w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0 transition" aria-label="${escapeHtml(t('ariaDelete'))}">
+            <button type="button" data-del-id="${escapeHtml(r.id || '')}" class="del-btn w-11 h-11 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0 transition" aria-label="${escapeHtml(t('ariaDelete'))}">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
           </div>
@@ -1974,8 +2168,10 @@ function formatTimeCell(v) {
       URL.revokeObjectURL(url);
     }
     function exportCsv() {
+      // 匯出目前篩選（類型 + 日期 + 搜尋）結果；範例紀錄永遠不匯出（batch2 行為）。
+      const exportList = getFilteredHistory().filter(r => !r.sample);
       const headers = ['ID','Date','Time','Type','Intake_mL','Intake_Category','Output_mL','Output_Category','BP_Sys','BP_Dia','Pulse','SpO2','Temp','Caregiver','Notes','Language','UpdatedAt'];
-      const rows = sortRecordsDesc(state.records.filter(r => !r.sample)).map(r => [
+      const rows = exportList.map(r => [
         r.id, r.date, r.time, r.type,
         r.intakeMl ?? '', r.intakeCat || '',
         r.outputMl ?? '', r.outputCat || '',
@@ -1985,6 +2181,7 @@ function formatTimeCell(v) {
       ].map(csvCell).join(','));
       const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       downloadBlob(csv, 'text/csv;charset=utf-8;', `eldercare_records_${getDateStr()}.csv`);
+      showToast(t('toastCsvExported').replace('{n}', exportList.length));
     }
 
     function exportJsonBackup() {
@@ -2138,7 +2335,12 @@ function formatTimeCell(v) {
         btn.addEventListener('click', () => {
           const inp = document.getElementById(btn.dataset.target);
           const cur = Number(inp.value) || 0;
-          inp.value = cur + Number(btn.dataset.val);
+          const max = Number(inp.max) || 3000;
+          const next = clampPresetValue(cur, Number(btn.dataset.val), max);
+          inp.value = next;
+          if (cur + Number(btn.dataset.val) > max) {
+            showToast(t('toastMaxReached').replace('{max}', max.toLocaleString()), 'warn');
+          }
         });
       });
 
@@ -2211,6 +2413,7 @@ function formatTimeCell(v) {
         const time = document.getElementById('inputTime').value || getTimeStr();
         const caregiver = document.getElementById('inputCaregiver').value.trim();
         const notes = document.getElementById('inputNotes').value.trim();
+        if (isFutureDateTime(date, time)) { showToast(t('toastFutureDateTime'), 'warn'); return; }
         const existing = editingId ? state.records.find(r => r.id === editingId) : null;
         const nowIso = new Date().toISOString();
 
@@ -2241,6 +2444,8 @@ function formatTimeCell(v) {
           const dia = Number(document.getElementById('inputDia').value);
           const pulse = document.getElementById('inputPulse').value;
           if (!sys || !dia || sys < 50 || sys > 260 || dia < 30 || dia > 160) { showToast(t('toastInvalidVal'), 'warn'); return; }
+          if (!validateBpOrder(sys, dia)) { showToast(t('toastBpOrder'), 'warn'); return; }
+          if (pulse && (Number(pulse) < 30 || Number(pulse) > 200)) { showToast(t('toastInvalidVal'), 'warn'); return; }
           rec.sys = sys;
           rec.dia = dia;
           rec.pulse = pulse ? Number(pulse) : null;
@@ -2248,6 +2453,7 @@ function formatTimeCell(v) {
           const spo2 = Number(document.getElementById('inputSpO2').value);
           const temp = document.getElementById('inputTemp').value;
           if (!spo2 || spo2 < 50 || spo2 > 100) { showToast(t('toastInvalidVal'), 'warn'); return; }
+          if (temp && (Number(temp) < 34 || Number(temp) > 42)) { showToast(t('toastInvalidVal'), 'warn'); return; }
           rec.spo2 = spo2;
           rec.temp = temp ? Number(temp) : null;
         }
@@ -2293,11 +2499,15 @@ function formatTimeCell(v) {
 
       // Dashboard & History filters
       document.getElementById('dashDate').addEventListener('change', renderDashboard);
-      document.getElementById('filterType').addEventListener('change', renderHistory);
-      document.getElementById('filterDate').addEventListener('change', renderHistory);
+      document.getElementById('filterType').addEventListener('change', () => { historyShowLimit = HISTORY_PAGE_SIZE; renderHistory(); });
+      document.getElementById('filterDate').addEventListener('change', () => { historyShowLimit = HISTORY_PAGE_SIZE; renderHistory(); });
+      document.getElementById('filterSearch').addEventListener('input', () => { historyShowLimit = HISTORY_PAGE_SIZE; renderHistory(); });
+      document.getElementById('showMoreBtn').addEventListener('click', () => { historyShowLimit += HISTORY_PAGE_SIZE; renderHistory(); });
       document.getElementById('clearFilterBtn').addEventListener('click', () => {
         document.getElementById('filterType').value = 'all';
         document.getElementById('filterDate').value = '';
+        document.getElementById('filterSearch').value = '';
+        historyShowLimit = HISTORY_PAGE_SIZE;
         renderHistory();
       });
       document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
@@ -2384,6 +2594,9 @@ function formatTimeCell(v) {
       });
 
       // Modal events
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !document.getElementById('confirmModal').classList.contains('hidden')) closeConfirm();
+      });
       document.getElementById('modalCancel').addEventListener('click', closeConfirm);
       document.getElementById('modalConfirm').addEventListener('click', () => {
         const cb = modalCallback;
