@@ -422,7 +422,13 @@
 
         <div>
           <label for="cfgSheetUrl" class="block text-xs font-semibold text-slate-600 mb-1.5">Google Apps Script Web App URL</label>
-          <input type="url" id="cfgSheetUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono focus:bg-white focus:border-emerald-600 outline-none" />
+          <input type="password" autocomplete="off" id="cfgSheetUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono focus:bg-white focus:border-emerald-600 outline-none" />
+        </div>
+
+        <div>
+          <label for="cfgSheetSecret" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelSheetSecret">共用密鑰（家人共用）</label>
+          <input type="password" autocomplete="off" id="cfgSheetSecret" class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono focus:bg-white focus:border-emerald-600 outline-none" />
+          <p class="text-xs text-amber-700 mt-1.5" data-i18n="sheetSecretWarning">網址與密鑰等同鑰匙，請勿傳給不相關的人；每台裝置首次使用時手動輸入，只存在該裝置。</p>
         </div>
 
         <div class="flex flex-wrap gap-2.5">
@@ -445,7 +451,7 @@
           <h3 class="text-sm font-bold text-slate-800" data-i18n="guideTitle">3 步驟完成 Google Sheet 連接</h3>
           <ol class="list-decimal list-inside text-xs sm:text-sm text-slate-600 space-y-1.5">
             <li data-i18n="guideStep1">開啟您的 Google 試算表 → 點選上方選單「擴充功能」→「Apps Script」。</li>
-            <li data-i18n="guideStep2">將下方程式碼完整貼入取代原本內容，按下儲存（Ctrl+S）。</li>
+            <li data-i18n="guideStep2">將下方程式碼完整貼入取代原本內容，把 SHARED_SECRET 改成家人共用密鑰，按下儲存（Ctrl+S）。</li>
             <li data-i18n="guideStep3">點選右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」，執行身分選「我」，誰可以存取選「所有人」，完成後複製網址貼到上方。</li>
           </ol>
           <div class="pt-2">
@@ -517,6 +523,19 @@
     // Google Apps Script Template (Code.gs)
     // =====================================================
     const GAS_CODE = `const SHEET_NAME = 'Records';
+// TODO: 把下面改成家人共用的密鑰（至少 16 字元），並在網站設定頁輸入同一組。
+// 未修改前所有讀寫都會被拒絕（fail closed）。不要把真密鑰提交到公開 repo。
+const SHARED_SECRET = 'CHANGE_ME_TO_A_LONG_RANDOM_SECRET';
+
+function isAuthorized(secret) {
+  return SHARED_SECRET !== 'CHANGE_ME_TO_A_LONG_RANDOM_SECRET'
+    && typeof secret === 'string' && secret.length > 0
+    && secret === SHARED_SECRET;
+}
+function unauthorized() {
+  return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'unauthorized' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 const HEADERS = [
   'ID', 'Timestamp', 'Date', 'Time', 'Type',
   'Intake_mL', 'Intake_Category', 'Output_mL', 'Output_Category',
@@ -539,8 +558,9 @@ function getOrCreateSheet() {
 
 function doPost(e) {
   try {
-    const sheet = getOrCreateSheet();
     const body = JSON.parse(e.postData.contents);
+    if (!isAuthorized(body.secret)) return unauthorized();
+    const sheet = getOrCreateSheet();
     const rows = Array.isArray(body.records) ? body.records : [body];
     rows.forEach(r => {
       sheet.appendRow([
@@ -561,8 +581,9 @@ function doPost(e) {
   }
 }
 
-function doGet() {
+function doGet(e) {
   try {
+    if (!isAuthorized(e && e.parameter && e.parameter.secret)) return unauthorized();
     const sheet = getOrCreateSheet();
     const values = sheet.getDataRange().getValues();
     if (values.length <= 1) {
@@ -673,12 +694,15 @@ function formatTimeCell(v) {
         setSheetDesc: '貼上您的 Google Apps Script 網頁應用程式網址（Web App URL），每次儲存就會自動寫入 Google 試算表。',
         sheetStatusOff: '未連接',
         sheetStatusOn: '已連接',
-        btnSaveUrl: '儲存網址',
+        btnSaveUrl: '儲存連接設定',
+        labelSheetSecret: '共用密鑰（家人共用）',
+        sheetSecretWarning: '網址與密鑰等同鑰匙，請勿傳給不相關的人；每台裝置首次使用時手動輸入，只存在該裝置。',
+        toastNoSecret: '請先設定共用密鑰',
         btnSyncPending: '同步未上傳資料',
         btnPullSheet: '從試算表讀取',
         guideTitle: '3 步驟完成 Google Sheet 連接',
         guideStep1: '開啟您的 Google 試算表 → 點選上方選單「擴充功能」→「Apps Script」。',
-        guideStep2: '將下方程式碼完整貼入取代原本內容，按下儲存（Ctrl+S）。',
+        guideStep2: '將下方程式碼完整貼入取代原本內容，把 SHARED_SECRET 改成家人共用密鑰，按下儲存（Ctrl+S）。',
         guideStep3: '點選右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」，執行身分選「我」，誰可以存取選「所有人」，完成後複製網址貼到上方。',
         btnCopyCode: '複製程式碼',
         dataMgmtTitle: '示範資料管理',
@@ -794,12 +818,15 @@ function formatTimeCell(v) {
         setSheetDesc: 'Paste your Google Apps Script Web App URL to automatically save every record to Google Sheets.',
         sheetStatusOff: 'Not connected',
         sheetStatusOn: 'Connected',
-        btnSaveUrl: 'Save URL',
+        btnSaveUrl: 'Save connection',
+        labelSheetSecret: 'Shared secret (family only)',
+        sheetSecretWarning: 'The URL and secret are like a key — do not share them with others. Enter them once on each device; they stay on that device only.',
+        toastNoSecret: 'Please set the shared secret first',
         btnSyncPending: 'Sync Pending',
         btnPullSheet: 'Load from Sheet',
         guideTitle: 'Connect Google Sheets in 3 Steps',
         guideStep1: 'Open your Google Sheet → menu "Extensions" → "Apps Script".',
-        guideStep2: 'Replace all code with the script below and press Save (Ctrl+S).',
+        guideStep2: 'Replace all code with the script below, set SHARED_SECRET to your family secret, and press Save (Ctrl+S).',
         guideStep3: 'Click "Deploy" → "New deployment" → type "Web app", Execute as "Me", Who has access "Anyone". Copy the URL and paste it above.',
         btnCopyCode: 'Copy Code',
         dataMgmtTitle: 'Sample Data Management',
@@ -915,12 +942,15 @@ function formatTimeCell(v) {
         setSheetDesc: 'Tempel URL Google Apps Script Web App agar setiap catatan tersimpan otomatis ke Google Sheet.',
         sheetStatusOff: 'Belum terhubung',
         sheetStatusOn: 'Terhubung',
-        btnSaveUrl: 'Simpan URL',
+        btnSaveUrl: 'Simpan koneksi',
+        labelSheetSecret: 'Kunci bersama (khusus keluarga)',
+        sheetSecretWarning: 'URL dan kunci ini seperti kunci rumah — jangan dibagikan ke orang lain. Isi sekali di setiap perangkat; hanya tersimpan di perangkat itu.',
+        toastNoSecret: 'Silakan isi kunci bersama dulu',
         btnSyncPending: 'Sinkron Data Lokal',
         btnPullSheet: 'Ambil dari Sheet',
         guideTitle: '3 Langkah Hubungkan Google Sheet',
         guideStep1: 'Buka Google Sheet → menu "Ekstensi" (Extensions) → "Apps Script".',
-        guideStep2: 'Ganti semua kode dengan script di bawah, lalu Simpan (Ctrl+S).',
+        guideStep2: 'Ganti semua kode dengan script di bawah, ubah SHARED_SECRET menjadi kunci keluarga, lalu Simpan (Ctrl+S).',
         guideStep3: 'Klik "Terapkan" (Deploy) → "Deployment baru" → pilih "Aplikasi web", akses "Siapa saja" (Anyone). Salin URL ke atas.',
         btnCopyCode: 'Salin Kode',
         dataMgmtTitle: 'Data Contoh',
@@ -979,7 +1009,19 @@ function formatTimeCell(v) {
     // State & Storage Helpers
     // =====================================================
     const STORE_KEY = 'eldercare_app_v2';
-    const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwrTigvvrIwZbfJN6bQWbua1mei3KwcQxs-NwG2L384-a5rdlt82kGvpLjcV56vbb0jfA/exec';
+    // 舊版寫死的試算表網址已移除。只保留其雜湊，用來清除裝置上殘留的舊網址（舊網址已曝光，必須停用）。
+    const LEGACY_SHEET_URL_HASH = 7648957089658900;
+    function legacyUrlHash(s) {
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+    }
     let state = {
       lang: 'zh',
       activeTab: 'log',
@@ -988,7 +1030,8 @@ function formatTimeCell(v) {
       outputCat: 'urine',
       elderName: '王阿嬤',
       caregiver: '',
-      sheetUrl: DEFAULT_SHEET_URL,
+      sheetUrl: '',
+      sheetSecret: '',
       records: []
     };
 
@@ -1043,15 +1086,20 @@ function formatTimeCell(v) {
         if (raw) {
           const parsed = JSON.parse(raw);
           state = { ...state, ...parsed };
-          if (!state.sheetUrl) state.sheetUrl = DEFAULT_SHEET_URL;
+          if (typeof state.sheetUrl !== 'string') state.sheetUrl = '';
+          if (typeof state.sheetSecret !== 'string') state.sheetSecret = '';
+          if (state.sheetUrl && legacyUrlHash(state.sheetUrl) === LEGACY_SHEET_URL_HASH) {
+            state.sheetUrl = '';
+            saveState();
+          }
           if (!Array.isArray(state.records)) state.records = [];
         } else {
-          state.sheetUrl = DEFAULT_SHEET_URL;
           state.records = [];
           saveState();
         }
       } catch (e) {
-        state.sheetUrl = DEFAULT_SHEET_URL;
+        state.sheetUrl = '';
+        state.sheetSecret = '';
         state.records = [];
       }
     }
@@ -1129,13 +1177,13 @@ function formatTimeCell(v) {
     // Google Sheets Sync (Apps Script Web App)
     // =====================================================
     async function pushToSheet(recordsArr) {
-      if (!state.sheetUrl) return false;
+      if (!state.sheetUrl || !state.sheetSecret) return false;
       try {
         await fetch(state.sheetUrl, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ records: recordsArr })
+          body: JSON.stringify({ secret: state.sheetSecret, records: recordsArr })
         });
         return true;
       } catch (e) {
@@ -1148,8 +1196,13 @@ function formatTimeCell(v) {
         showToast(t('toastNoUrl'), 'warn');
         return;
       }
+      if (!state.sheetSecret) {
+        showToast(t('toastNoSecret'), 'warn');
+        return;
+      }
       try {
-        const res = await fetch(state.sheetUrl, { method: 'GET' });
+        const sep = state.sheetUrl.includes('?') ? '&' : '?';
+        const res = await fetch(state.sheetUrl + sep + 'secret=' + encodeURIComponent(state.sheetSecret), { method: 'GET' });
         const json = await res.json();
         if (json && json.ok && Array.isArray(json.records)) {
           const map = new Map();
@@ -1199,7 +1252,7 @@ function formatTimeCell(v) {
       const dot = document.getElementById('syncDot');
       const label = document.getElementById('syncLabel');
       const pill = document.getElementById('sheetStatusPill');
-      if (state.sheetUrl) {
+      if (state.sheetUrl && state.sheetSecret) {
         dot.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${pendingCount ? 'bg-amber-500' : 'bg-emerald-500'}"></span><span>${pendingCount ? pendingCount + t('syncPending') : t('syncConnected')}</span>`;
         dot.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 cursor-pointer ${pendingCount ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`;
         pill.textContent = t('sheetStatusOn');
@@ -1210,7 +1263,7 @@ function formatTimeCell(v) {
         pill.textContent = t('sheetStatusOff');
         pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 shrink-0';
       }
-      if (label) label.textContent = state.sheetUrl ? t('syncConnected') : t('syncLocal');
+      if (label) label.textContent = (state.sheetUrl && state.sheetSecret) ? t('syncConnected') : t('syncLocal');
     }
 
     function renderCategoryChips() {
@@ -1264,6 +1317,7 @@ function formatTimeCell(v) {
         document.getElementById('cfgElderName').value = state.elderName || '';
         document.getElementById('cfgCaregiver').value = state.caregiver || '';
         document.getElementById('cfgSheetUrl').value = state.sheetUrl || '';
+        document.getElementById('cfgSheetSecret').value = state.sheetSecret || '';
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1386,7 +1440,7 @@ function formatTimeCell(v) {
 
       const alertBox = document.getElementById('dashAlert');
       if (alerts.length) {
-        document.getElementById('dashAlertText').innerHTML = alerts.map(a => `<div>${a}</div>`).join('');
+        document.getElementById('dashAlertText').innerHTML = alerts.map(a => `<div>${escapeHtml(a)}</div>`).join('');
         alertBox.classList.remove('hidden');
       } else {
         alertBox.classList.add('hidden');
@@ -1508,17 +1562,17 @@ function formatTimeCell(v) {
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center flex-wrap gap-2">
-                <span class="font-bold text-slate-900 tabular-nums">${mainVal}</span>
-                <span class="text-xs font-medium text-slate-600">${subVal}</span>
+                <span class="font-bold text-slate-900 tabular-nums">${escapeHtml(mainVal)}</span>
+                <span class="text-xs font-medium text-slate-600">${escapeHtml(subVal)}</span>
                 ${syncBadge}
               </div>
               <div class="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2">
-                <span class="tabular-nums">${r.date} ${r.time}</span>
-                ${r.caregiver ? `<span>· ${r.caregiver}</span>` : ''}
+                <span class="tabular-nums">${escapeHtml(r.date || '')} ${escapeHtml(r.time || '')}</span>
+                ${r.caregiver ? `<span>· ${escapeHtml(r.caregiver)}</span>` : ''}
                 ${r.notes ? `<span class="text-slate-700">· ${escapeHtml(r.notes)}</span>` : ''}
               </div>
             </div>
-            <button type="button" data-del-id="${r.id}" class="del-btn w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0 transition" aria-label="Delete">
+            <button type="button" data-del-id="${escapeHtml(r.id || '')}" class="del-btn w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0 transition" aria-label="Delete">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
           </div>
@@ -1693,7 +1747,7 @@ function formatTimeCell(v) {
         updateBpFeedback();
         updateSpo2Feedback();
 
-        if (state.sheetUrl) {
+        if (state.sheetUrl && state.sheetSecret) {
           const ok = await pushToSheet([rec]);
           if (ok) {
             rec.synced = true;
@@ -1733,11 +1787,13 @@ function formatTimeCell(v) {
 
       document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
         const url = document.getElementById('cfgSheetUrl').value.trim();
+        const secret = document.getElementById('cfgSheetSecret').value.trim();
         if (url && !url.startsWith('https://script.google.com/')) {
           showToast(t('toastUrlInvalid'), 'warn');
           return;
         }
         state.sheetUrl = url;
+        state.sheetSecret = secret;
         saveState();
         updateSyncStatusUI();
         showToast(t('toastUrlSaved'));
@@ -1745,6 +1801,7 @@ function formatTimeCell(v) {
 
       document.getElementById('syncNowBtn').addEventListener('click', async () => {
         if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
+        if (!state.sheetSecret) { showToast(t('toastNoSecret'), 'warn'); return; }
         const pending = state.records.filter(r => !r.synced);
         if (!pending.length) { showToast(t('toastNoPending')); return; }
         const ok = await pushToSheet(pending);
@@ -1787,7 +1844,7 @@ function formatTimeCell(v) {
 
       renderAll();
       switchTab('log');
-      if (state.sheetUrl) {
+      if (state.sheetUrl && state.sheetSecret) {
         pullFromSheet();
       }
     }
