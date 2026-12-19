@@ -632,34 +632,49 @@ function doPost(e) {
     const lastRow = sheet.getLastRow();
     const idValues = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 1).getValues() : [];
     const updatedValues = lastRow > 1 ? sheet.getRange(2, HEADERS.length, lastRow - 1, 1).getValues() : [];
-    const rowById = {};
+    const rowsById = {};
     idValues.forEach((v, i) => {
       const id = String(v[0] || '');
-      if (id && !(id in rowById)) rowById[id] = i + 2;
+      if (id) {
+        if (!rowsById[id]) rowsById[id] = [];
+        rowsById[id].push(i + 2);
+      }
     });
+    const deleteRowSet = {};
 
     rows.forEach(r => {
       if (!isValidRecord(r)) { rejected++; return; }
-      const existingRow = rowById[r.id];
-      if (existingRow) {
-        const existingUpdatedAt = String(updatedValues[existingRow - 2][0] || '');
+      const existingRows = rowsById[r.id] || [];
+      if (existingRows.length) {
+        // 同一 id 若已有重複列（例如舊版部署期間編輯造成），保留 updatedAt
+        // 最新的一列為主列，其餘重複列一併清除。
+        let canonicalRow = existingRows[0];
+        let existingUpdatedAt = String(updatedValues[canonicalRow - 2][0] || '');
+        existingRows.forEach(row => {
+          const u = String(updatedValues[row - 2][0] || '');
+          if (u > existingUpdatedAt) { canonicalRow = row; existingUpdatedAt = u; }
+        });
+        existingRows.forEach(row => {
+          if (row !== canonicalRow) deleteRowSet[row] = true;
+        });
         if (r.updatedAt && existingUpdatedAt && String(r.updatedAt) < existingUpdatedAt) {
           skippedStale++;
           return;
         }
-        sheet.getRange(existingRow, 1, 1, HEADERS.length)
+        sheet.getRange(canonicalRow, 1, 1, HEADERS.length)
           .setValues([recordToRow(r, existingUpdatedAt)]);
         updated++;
       } else {
         sheet.appendRow(recordToRow(r, ''));
-        rowById[r.id] = sheet.getLastRow();
+        rowsById[r.id] = [sheet.getLastRow()];
         added++;
       }
     });
 
-    const deleteRows = [];
-    deleteIds.forEach(id => { if (rowById[id]) deleteRows.push(rowById[id]); });
-    deleteRows.sort((a, b) => b - a).forEach(row => {
+    deleteIds.forEach(id => {
+      (rowsById[id] || []).forEach(row => { deleteRowSet[row] = true; });
+    });
+    Object.keys(deleteRowSet).map(Number).sort((a, b) => b - a).forEach(row => {
       sheet.deleteRow(row);
       deleted++;
     });
