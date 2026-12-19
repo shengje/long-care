@@ -29,7 +29,13 @@
       -webkit-tap-highlight-color: transparent;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    .safe-pb { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+    .safe-pb { padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px)); }
+    @media (min-width: 640px) { .safe-pb { padding-bottom: 2.5rem; } }
+    input[type="date"], input[type="time"] { min-width: 0; max-width: 100%; }
+    .date-wrap { position: relative; min-width: 0; }
+    .date-wrap input[type="date"] { color: transparent; }
+    .date-wrap input[type="date"]::-webkit-date-and-time-value { color: transparent; }
+    .date-display { position: absolute; left: 0.875rem; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 0.875rem; font-weight: 500; color: #1e293b; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .nav-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
     .card-shadow { box-shadow: 0 2px 12px rgba(15, 76, 68, 0.06); }
     .active-tab-desktop {
@@ -120,14 +126,14 @@
             <i data-lucide="cup-soda" class="w-3.5 h-3.5"></i>
             <span data-i18n="miniIntake">今日攝入</span>
           </div>
-          <div class="mt-1 text-xl font-bold tabular-nums text-slate-900"><span id="miniIntakeVal">0</span> <span class="text-xs font-normal text-slate-500">mL</span></div>
+          <div class="mt-1 text-xl font-bold tabular-nums text-slate-900"><span id="miniIntakeVal">0</span> <span class="text-xs font-normal text-slate-500">g</span></div>
         </div>
         <div class="bg-white rounded-2xl p-3.5 border border-amber-100 card-shadow">
           <div class="flex items-center gap-1.5 text-amber-700 text-xs font-medium">
             <i data-lucide="droplets" class="w-3.5 h-3.5"></i>
             <span data-i18n="miniOutput">今日排出</span>
           </div>
-          <div class="mt-1 text-xl font-bold tabular-nums text-slate-900"><span id="miniOutputVal">0</span> <span class="text-xs font-normal text-slate-500">mL</span></div>
+          <div class="mt-1 text-xl font-bold tabular-nums text-slate-900"><span id="miniOutputVal">0</span> <span class="text-xs font-normal text-slate-500">g</span></div>
         </div>
         <div class="bg-white rounded-2xl p-3.5 border border-rose-100 card-shadow">
           <div class="flex items-center gap-1.5 text-rose-600 text-xs font-medium">
@@ -182,11 +188,11 @@
       <form id="careForm" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 card-shadow space-y-5">
         <!-- Date & Time Row -->
         <div class="grid grid-cols-2 gap-3">
-          <div>
+          <div class="min-w-0">
             <label for="inputDate" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelDate">日期</label>
-            <input type="date" id="inputDate" required class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
+            <span class="date-wrap block"><span class="date-display" data-date-display="inputDate"></span><input type="date" id="inputDate" required class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" /></span>
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="inputTime" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelTime">時間</label>
             <input type="time" id="inputTime" required class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
           </div>
@@ -199,10 +205,10 @@
             <div id="intakeCatChips" class="flex flex-wrap gap-2"></div>
           </div>
           <div>
-            <label for="inputIntakeMl" class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelAmountMl">數量 (mL)</label>
+            <label for="inputIntakeMl" class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelAmountMl">數量 (g)</label>
             <div class="flex items-center gap-3">
               <input type="number" id="inputIntakeMl" min="0" max="3000" step="10" placeholder="200" class="flex-1 h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-teal-800 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
-              <span class="text-base font-semibold text-slate-500">mL</span>
+              <span class="text-base font-semibold text-slate-500">g</span>
             </div>
             <div class="grid grid-cols-5 gap-2 mt-2.5">
               <button type="button" data-target="inputIntakeMl" data-val="50" class="preset-btn h-11 rounded-xl bg-teal-50 text-teal-800 font-bold text-sm hover:bg-teal-100 transition">+50</button>
@@ -221,10 +227,10 @@
             <div id="outputCatChips" class="flex flex-wrap gap-2"></div>
           </div>
           <div>
-            <label for="inputOutputMl" class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelAmountMl">數量 (mL)</label>
+            <label for="inputOutputMl" class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelAmountMl">數量 (g)</label>
             <div class="flex items-center gap-3">
               <input type="number" id="inputOutputMl" min="0" max="3000" step="10" placeholder="250" class="flex-1 h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-amber-800 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-100 outline-none" />
-              <span class="text-base font-semibold text-slate-500">mL</span>
+              <span class="text-base font-semibold text-slate-500">g</span>
             </div>
             <div class="grid grid-cols-5 gap-2 mt-2.5">
               <button type="button" data-target="inputOutputMl" data-val="50" class="preset-btn h-11 rounded-xl bg-amber-50 text-amber-800 font-bold text-sm hover:bg-amber-100 transition">+50</button>
@@ -304,7 +310,7 @@
         <h2 class="text-lg font-bold text-slate-900" data-i18n="dashTitle">健康與水分總覽</h2>
         <div class="flex items-center gap-2">
           <label for="dashDate" class="text-xs font-semibold text-slate-500" data-i18n="labelDate">日期</label>
-          <input type="date" id="dashDate" class="h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:border-teal-600 outline-none" />
+          <span class="date-wrap block"><span class="date-display" data-date-display="dashDate"></span><input type="date" id="dashDate" class="h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:border-teal-600 outline-none" /></span>
         </div>
       </div>
 
@@ -321,7 +327,7 @@
             <i data-lucide="cup-soda" class="w-4 h-4"></i>
             <span data-i18n="kpiIntake">總攝入量</span>
           </div>
-          <div class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums text-slate-900"><span id="kpiIntakeVal">0</span><span class="text-sm font-medium text-slate-400 ml-1">mL</span></div>
+          <div class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums text-slate-900"><span id="kpiIntakeVal">0</span><span class="text-sm font-medium text-slate-400 ml-1">g</span></div>
           <div class="mt-1 text-xs text-slate-500" id="kpiIntakeCount">0 筆記錄</div>
         </div>
 
@@ -330,7 +336,7 @@
             <i data-lucide="droplets" class="w-4 h-4"></i>
             <span data-i18n="kpiOutput">總排出量</span>
           </div>
-          <div class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums text-slate-900"><span id="kpiOutputVal">0</span><span class="text-sm font-medium text-slate-400 ml-1">mL</span></div>
+          <div class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums text-slate-900"><span id="kpiOutputVal">0</span><span class="text-sm font-medium text-slate-400 ml-1">g</span></div>
           <div class="mt-1 text-xs text-slate-500" id="kpiOutputCount">0 筆記錄</div>
         </div>
 
@@ -360,7 +366,7 @@
         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 card-shadow">
           <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
             <i data-lucide="bar-chart-2" class="w-4 h-4 text-teal-700"></i>
-            <span data-i18n="chartIOTitle">近 7 日攝入 / 排出對照 (mL)</span>
+            <span data-i18n="chartIOTitle">近 7 日攝入 / 排出對照 (g)</span>
           </h3>
           <div class="relative h-64 w-full">
             <canvas id="ioChart" role="img" data-i18n-aria="chartIoAria" aria-label="近 7 日攝入與排出圖表"></canvas>
@@ -401,7 +407,7 @@
           <option value="spo2" data-i18n="typeSpO2">血氧 / 體溫</option>
         </select>
         <input type="search" id="filterSearch" data-i18n-ph="histSearchPh" data-i18n-aria="ariaHistSearch" placeholder="搜尋照護者、備註或種類…" aria-label="搜尋歷史紀錄" class="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600 flex-1 min-w-[160px]" />
-        <input type="date" id="filterDate" class="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600" />
+        <span class="date-wrap block"><span class="date-display" data-date-display="filterDate"></span><input type="date" id="filterDate" class="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600" /></span>
         <button type="button" id="clearFilterBtn" class="h-11 px-3.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition" data-i18n="btnClearFilter">清除篩選</button>
         <span id="histCountBadge" class="ml-auto text-xs font-semibold text-slate-500 tabular-nums">0 筆</span>
       </div>
@@ -442,33 +448,7 @@
             </h2>
             <p class="text-xs text-slate-500 mt-1" data-i18n="setSheetDesc">貼上您的 Google Apps Script 網頁應用程式網址（Web App URL），每次儲存就會自動寫入 Google 試算表。</p>
           </div>
-          <span id="sheetStatusPill" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 shrink-0">未連接</span>
-        </div>
-
-        <div>
-          <label for="cfgSheetUrl" class="block text-xs font-semibold text-slate-600 mb-1.5">Google Apps Script Web App URL</label>
-          <input type="password" autocomplete="off" id="cfgSheetUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono focus:bg-white focus:border-emerald-600 outline-none" />
-        </div>
-
-        <div>
-          <label for="cfgSheetSecret" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelSheetSecret">共用密鑰（家人共用）</label>
-          <input type="password" autocomplete="off" id="cfgSheetSecret" class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono focus:bg-white focus:border-emerald-600 outline-none" />
-          <p class="text-xs text-amber-700 mt-1.5" data-i18n="sheetSecretWarning">網址與密鑰等同鑰匙，請勿傳給不相關的人；每台裝置首次使用時手動輸入，只存在該裝置。</p>
-        </div>
-
-        <div class="flex flex-wrap gap-2.5">
-          <button type="button" id="saveSheetUrlBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition">
-            <i data-lucide="link" class="w-4 h-4"></i>
-            <span data-i18n="btnSaveUrl">儲存網址</span>
-          </button>
-          <button type="button" id="syncNowBtn" class="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-sm font-semibold inline-flex items-center gap-1.5 transition">
-            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-            <span data-i18n="btnSyncPending">同步未上傳資料</span>
-          </button>
-          <button type="button" id="pullSheetBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold inline-flex items-center gap-1.5 transition">
-            <i data-lucide="download-cloud" class="w-4 h-4"></i>
-            <span data-i18n="btnPullSheet">從試算表讀取</span>
-          </button>
+          <button type="button" id="sheetStatusPill" class="px-2.5 py-1.5 min-h-[36px] rounded-full text-xs font-semibold bg-amber-50 text-amber-700 shrink-0 cursor-pointer">未連接</button>
         </div>
 
         <!-- QR device setup -->
@@ -493,6 +473,10 @@
               <i data-lucide="link" class="w-4 h-4"></i>
               <span data-i18n="btnCopySetupLink">複製設定連結</span>
             </button>
+            <button type="button" id="toggleManualSetupBtn" aria-expanded="false" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-sm font-semibold inline-flex items-center gap-1.5 transition">
+              <i data-lucide="keyboard" class="w-4 h-4"></i>
+              <span data-i18n="btnManualSetup">手動設定</span>
+            </button>
           </div>
           <div id="setupQrWrap" class="hidden">
             <div class="flex flex-col items-center gap-3">
@@ -500,6 +484,29 @@
               <p id="setupQrFallback" class="hidden text-xs sm:text-sm text-amber-700" data-i18n="qrSetupFallback">QR code 產生失敗，請改用「複製設定連結」傳給家人裝置開啟。</p>
               <p class="text-xs sm:text-sm font-semibold text-amber-700 text-center" data-i18n="qrSetupWarning">⚠️ 這個 QR code／連結包含試算表網址與共用密鑰，等同鑰匙。只當面給家人或照護者掃描，不要截圖、不要傳到網路上。</p>
             </div>
+          </div>
+          <div id="manualSetupWrap" class="hidden space-y-4 pt-1">
+        <div>
+          <label for="cfgSheetUrl" class="block text-xs font-semibold text-slate-600 mb-1.5">Google Apps Script Web App URL</label>
+          <input type="password" autocomplete="off" id="cfgSheetUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono focus:bg-white focus:border-emerald-600 outline-none" />
+        </div>
+
+        <div>
+          <label for="cfgSheetSecret" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelSheetSecret">共用密鑰（家人共用）</label>
+          <input type="password" autocomplete="off" id="cfgSheetSecret" class="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono focus:bg-white focus:border-emerald-600 outline-none" />
+          <p class="text-xs text-amber-700 mt-1.5" data-i18n="sheetSecretWarning">網址與密鑰等同鑰匙，請勿傳給不相關的人；每台裝置首次使用時手動輸入，只存在該裝置。</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          <button type="button" id="saveSheetUrlBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="link" class="w-4 h-4"></i>
+            <span data-i18n="btnSaveUrl">儲存網址</span>
+          </button>
+          <button type="button" id="pullSheetBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="download-cloud" class="w-4 h-4"></i>
+            <span data-i18n="btnPullSheet">從試算表讀取</span>
+          </button>
+        </div>
           </div>
         </div>
 
@@ -618,7 +625,7 @@
         labelTime: '時間',
         labelIntakeCat: '攝入種類',
         labelOutputCat: '排出種類',
-        labelAmountMl: '數量 (mL)',
+        labelAmountMl: '數量 (g)',
         labelSys: '收縮壓 (高壓 mmHg)',
         labelDia: '舒張壓 (低壓 mmHg)',
         labelPulse: '心跳 (bpm 選填)',
@@ -637,7 +644,7 @@
         balPositive: '攝入大於排出',
         balNegative: '排出大於攝入',
         balEven: '收支平衡',
-        chartIOTitle: '近 7 日攝入 / 排出對照 (mL)',
+        chartIOTitle: '近 7 日攝入 / 排出對照 (g)',
         chartVitalsTitle: '血壓與血氧趨勢',
         histTitle: '歷史紀錄明細',
         btnExportCsv: '匯出 CSV（目前篩選）',
@@ -677,6 +684,7 @@
         toastCameraDenied: '無法開啟相機，請允許相機權限後再試，或改用手機相機掃描',
         toastScannerUnavailable: '掃描功能載入失敗，請改用手機相機掃描 QR code',
         toastUpdateReady: '新版已下載，重新整理後生效',
+        btnManualSetup: '手動設定',
         toastNoSecret: '請先設定共用密鑰',
         btnSyncPending: '同步未上傳資料',
         btnPullSheet: '從試算表讀取',
@@ -744,7 +752,7 @@
         alertBPDate: '{date} 有血壓偏高紀錄（{v} mmHg），請留意長輩是否不適。',
         toastBpOrder: '收縮壓（高壓）必須大於舒張壓（低壓），請確認是否填反',
         toastFutureDateTime: '日期時間不能是未來，請確認後再儲存',
-        toastMaxReached: '已達上限 {max} mL',
+        toastMaxReached: '已達上限 {max} g',
         histSearchPh: '搜尋照護者、備註或種類…',
         ariaHistSearch: '搜尋歷史紀錄',
         btnShowMore: '顯示更多（還有 {n} 筆）',
@@ -759,10 +767,10 @@
         sysShort: '收縮壓',
         diaShort: '舒張壓',
         intakeCats: [
+          { key: 'meal', label: '正餐' },
           { key: 'water', label: '開水' },
           { key: 'milk', label: '牛奶/營養品' },
           { key: 'soup', label: '湯品' },
-          { key: 'meal', label: '正餐' },
           { key: 'tube', label: '管灌' },
           { key: 'other', label: '其他' }
         ],
@@ -801,7 +809,7 @@
         labelTime: 'Time',
         labelIntakeCat: 'Intake Type',
         labelOutputCat: 'Output Type',
-        labelAmountMl: 'Volume (mL)',
+        labelAmountMl: 'Amount (g)',
         labelSys: 'Systolic (mmHg)',
         labelDia: 'Diastolic (mmHg)',
         labelPulse: 'Pulse (bpm, optional)',
@@ -820,7 +828,7 @@
         balPositive: 'Intake > Output',
         balNegative: 'Output > Intake',
         balEven: 'Balanced',
-        chartIOTitle: '7-Day Intake vs Output (mL)',
+        chartIOTitle: '7-Day Intake vs Output (g)',
         chartVitalsTitle: 'Blood Pressure & SpO2 Trend',
         histTitle: 'Record History',
         btnExportCsv: 'Export CSV (current filter)',
@@ -860,6 +868,7 @@
         toastCameraDenied: 'Could not open the camera. Allow camera access and try again, or scan with your phone camera.',
         toastScannerUnavailable: 'Scanner failed to load. Please scan the QR code with your phone camera instead.',
         toastUpdateReady: 'A new version is ready. Refresh to apply it.',
+        btnManualSetup: 'Manual setup',
         toastNoSecret: 'Please set the shared secret first',
         btnSyncPending: 'Sync Pending',
         btnPullSheet: 'Load from Sheet',
@@ -927,7 +936,7 @@
         alertBPDate: 'High blood pressure recorded on {date} ({v} mmHg). Check how they feel.',
         toastBpOrder: 'Systolic (upper) must be higher than diastolic (lower) — check for swapped values',
         toastFutureDateTime: 'Date and time cannot be in the future — please check before saving',
-        toastMaxReached: 'Maximum reached ({max} mL)',
+        toastMaxReached: 'Maximum reached ({max} g)',
         histSearchPh: 'Search caregiver, notes or category…',
         ariaHistSearch: 'Search history records',
         btnShowMore: 'Show more ({n} remaining)',
@@ -942,10 +951,10 @@
         sysShort: 'Systolic',
         diaShort: 'Diastolic',
         intakeCats: [
+          { key: 'meal', label: 'Meal' },
           { key: 'water', label: 'Water' },
           { key: 'milk', label: 'Milk/Formula' },
           { key: 'soup', label: 'Soup' },
-          { key: 'meal', label: 'Meal' },
           { key: 'tube', label: 'Tube Feed' },
           { key: 'other', label: 'Other' }
         ],
@@ -984,7 +993,7 @@
         labelTime: 'Jam',
         labelIntakeCat: 'Jenis Masuk',
         labelOutputCat: 'Jenis Keluar',
-        labelAmountMl: 'Jumlah (mL)',
+        labelAmountMl: 'Jumlah (g)',
         labelSys: 'Sistolik (Atas mmHg)',
         labelDia: 'Diastolik (Bawah mmHg)',
         labelPulse: 'Nadi (bpm, opsional)',
@@ -1003,7 +1012,7 @@
         balPositive: 'Masuk > Keluar',
         balNegative: 'Keluar > Masuk',
         balEven: 'Seimbang',
-        chartIOTitle: 'Perbandingan 7 Hari (mL)',
+        chartIOTitle: 'Perbandingan 7 Hari (g)',
         chartVitalsTitle: 'Tren Tensi & Oksigen',
         histTitle: 'Riwayat Catatan',
         btnExportCsv: 'Unduh CSV (filter saat ini)',
@@ -1043,6 +1052,7 @@
         toastCameraDenied: 'Tidak bisa membuka kamera. Izinkan akses kamera lalu coba lagi, atau pindai dengan kamera HP.',
         toastScannerUnavailable: 'Pemindai gagal dimuat. Pindai kode QR dengan kamera HP saja.',
         toastUpdateReady: 'Versi baru siap. Muat ulang untuk menerapkannya.',
+        btnManualSetup: 'Pengaturan manual',
         toastNoSecret: 'Silakan isi kunci bersama dulu',
         btnSyncPending: 'Sinkron Data Lokal',
         btnPullSheet: 'Ambil dari Sheet',
@@ -1110,7 +1120,7 @@
         alertBPDate: 'Tensi tinggi pada {date} ({v} mmHg). Periksa kondisi lansia.',
         toastBpOrder: 'Sistolik (atas) harus lebih tinggi dari diastolik (bawah) — periksa apakah tertukar',
         toastFutureDateTime: 'Tanggal dan jam tidak boleh di masa depan — periksa sebelum menyimpan',
-        toastMaxReached: 'Sudah mencapai batas maksimum {max} mL',
+        toastMaxReached: 'Sudah mencapai batas maksimum {max} g',
         histSearchPh: 'Cari perawat, catatan, atau jenis…',
         ariaHistSearch: 'Cari riwayat catatan',
         btnShowMore: 'Tampilkan lagi ({n} tersisa)',
@@ -1125,10 +1135,10 @@
         sysShort: 'Sistolik',
         diaShort: 'Diastolik',
         intakeCats: [
+          { key: 'meal', label: 'Makan' },
           { key: 'water', label: 'Air Putih' },
           { key: 'milk', label: 'Susu/Nutrisi' },
           { key: 'soup', label: 'Sup/Kuah' },
-          { key: 'meal', label: 'Makan' },
           { key: 'tube', label: 'Sonde/NGT' },
           { key: 'other', label: 'Lainnya' }
         ],
@@ -1166,7 +1176,7 @@
       lang: 'zh',
       activeTab: 'log',
       activeType: 'intake',
-      intakeCat: 'water',
+      intakeCat: 'meal',
       outputCat: 'urine',
       elderName: '黃阿嬤',
       caregiver: '',
@@ -1412,7 +1422,7 @@
     }
     function setSyncBusy(busy) {
       syncBusy = busy;
-      ['saveBtn', 'syncNowBtn', 'pullSheetBtn'].forEach(id => {
+      ['saveBtn', 'pullSheetBtn'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
           el.disabled = busy;
@@ -1842,12 +1852,12 @@
         dot.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${pending ? 'bg-amber-500' : 'bg-emerald-500'}"></span><span>${pending ? pending + t('syncPending') : t('syncConnected')}</span>`;
         dot.className = `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium shrink-0 cursor-pointer ${pending ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`;
         pill.textContent = t('sheetStatusOn');
-        pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 shrink-0';
+        pill.className = 'px-2.5 py-1.5 min-h-[36px] rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 shrink-0 cursor-pointer';
       } else {
         dot.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>${t('syncLocal')}</span>`;
         dot.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 shrink-0 cursor-pointer';
         pill.textContent = t('sheetStatusOff');
-        pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 shrink-0';
+        pill.className = 'px-2.5 py-1.5 min-h-[36px] rounded-full text-xs font-semibold bg-amber-50 text-amber-700 shrink-0 cursor-pointer';
       }
       if (label) label.textContent = (state.sheetUrl && state.sheetSecret) ? t('syncConnected') : t('syncLocal');
     }
@@ -2020,7 +2030,7 @@
       document.getElementById('kpiOutputCount').textContent = `${outRecs.length} ${t('recordsUnit')}`;
 
       const balEl = document.getElementById('kpiBalanceVal');
-      balEl.textContent = `${balance > 0 ? '+' : ''}${balance.toLocaleString()} mL`;
+      balEl.textContent = `${balance > 0 ? '+' : ''}${balance.toLocaleString()} g`;
       balEl.className = `mt-2 text-2xl sm:text-3xl font-bold tabular-nums ${balance > 0 ? 'text-teal-700' : balance < 0 ? 'text-amber-700' : 'text-slate-700'}`;
       document.getElementById('kpiBalanceNote').textContent = balance > 0 ? t('balPositive') : balance < 0 ? t('balNegative') : t('balEven');
 
@@ -2182,10 +2192,10 @@
         const meta = iconMap[r.type] || iconMap.intake;
         let mainVal = '', subVal = '';
         if (r.type === 'intake') {
-          mainVal = `${r.intakeMl} mL`;
+          mainVal = `${r.intakeMl} g`;
           subVal = getCatLabel('intake', r.intakeCat);
         } else if (r.type === 'output') {
-          mainVal = `${r.outputMl} mL`;
+          mainVal = `${r.outputMl} g`;
           subVal = getCatLabel('output', r.outputCat);
         } else if (r.type === 'bp') {
           mainVal = `${r.sys}/${r.dia} mmHg`;
@@ -2212,7 +2222,7 @@
                 ${syncBadge}
               </div>
               <div class="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2">
-                <span class="tabular-nums">${escapeHtml(r.date || '')} ${escapeHtml(r.time || '')}</span>
+                <span class="tabular-nums">${escapeHtml((r.date || '').replaceAll('-', '/'))} ${escapeHtml(r.time || '')}</span>
                 ${r.caregiver ? `<span>· ${escapeHtml(r.caregiver)}</span>` : ''}
                 ${r.notes ? `<span class="text-slate-700">· ${escapeHtml(r.notes)}</span>` : ''}
               </div>
@@ -2267,7 +2277,7 @@
     function exportCsv() {
       // 匯出目前篩選（類型 + 日期 + 搜尋）結果；範例紀錄永遠不匯出（batch2 行為）。
       const exportList = getFilteredHistory().filter(r => !r.sample);
-      const headers = ['ID','Date','Time','Type','Intake_mL','Intake_Category','Output_mL','Output_Category','BP_Sys','BP_Dia','Pulse','SpO2','Temp','Caregiver','Notes','Language','UpdatedAt'];
+      const headers = ['ID','Date','Time','Type','Intake_g','Intake_Category','Output_g','Output_Category','BP_Sys','BP_Dia','Pulse','SpO2','Temp','Caregiver','Notes','Language','UpdatedAt'];
       const rows = exportList.map(r => [
         r.id, r.date, r.time, r.type,
         r.intakeMl ?? '', r.intakeCat || '',
@@ -2405,6 +2415,20 @@
       document.getElementById('inputTime').value = getTimeStr();
       document.getElementById('inputCaregiver').value = state.caregiver || '';
       document.getElementById('dashDate').value = getDateStr();
+      // 日期統一顯示 YYYY/MM/DD（原生 date 欄位格式受系統地區影響，改用覆蓋顯示）
+      function refreshDateDisplays() {
+        document.querySelectorAll('[data-date-display]').forEach(el => {
+          const input = document.getElementById(el.dataset.dateDisplay);
+          el.textContent = input && input.value ? input.value.replaceAll('-', '/') : '';
+        });
+      }
+      ['inputDate', 'dashDate', 'filterDate'].forEach(id => {
+        document.getElementById(id).addEventListener('change', refreshDateDisplays);
+        document.getElementById(id).addEventListener('input', refreshDateDisplays);
+      });
+      refreshDateDisplays();
+      // 程式改日期後也更新顯示（儲存、編輯、清除篩選等）
+      document.addEventListener('click', () => setTimeout(refreshDateDisplays, 0));
 
       // Language buttons
       document.querySelectorAll('.lang-btn').forEach(btn => {
@@ -2419,14 +2443,13 @@
       document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
-      document.getElementById('syncDot').addEventListener('click', () => switchTab('settings'));
 
       // Type selector
       document.querySelectorAll('.type-card').forEach(card => {
         card.addEventListener('click', () => switchType(card.dataset.type));
       });
 
-      // Preset +mL buttons
+      // Preset amount buttons
       document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const inp = document.getElementById(btn.dataset.target);
@@ -2633,7 +2656,7 @@
         showToast(t('toastUrlSaved'));
       });
 
-      document.getElementById('syncNowBtn').addEventListener('click', async () => {
+      async function handleSyncClick() {
         if (state.sampleMode) { showToast(t('toastSampleModeBlocked'), 'warn'); return; }
         if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
         if (!state.sheetSecret) { showToast(t('toastNoSecret'), 'warn'); return; }
@@ -2653,6 +2676,23 @@
         } finally {
           setSyncBusy(false);
         }
+      }
+      // 已連接／待同步狀態本身就是同步按鈕：有待同步就直接同步，否則開啟設定。
+      function handleStatusClick() {
+        if (state.sheetUrl && state.sheetSecret && !state.sampleMode && pendingCount()) {
+          handleSyncClick();
+        } else {
+          switchTab('settings');
+        }
+      }
+      document.getElementById('syncDot').addEventListener('click', handleStatusClick);
+      document.getElementById('sheetStatusPill').addEventListener('click', handleStatusClick);
+      document.getElementById('toggleManualSetupBtn').addEventListener('click', () => {
+        const wrap = document.getElementById('manualSetupWrap');
+        const btn = document.getElementById('toggleManualSetupBtn');
+        const show = wrap.classList.contains('hidden');
+        wrap.classList.toggle('hidden', !show);
+        btn.setAttribute('aria-expanded', String(show));
       });
 
       document.getElementById('pullSheetBtn').addEventListener('click', pullFromSheet);
