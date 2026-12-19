@@ -211,6 +211,9 @@
             <div class="flex items-center gap-3">
               <input type="number" id="inputIntakeMl" min="0" max="3000" step="10" placeholder="200" class="flex-1 h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-teal-800 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
               <span class="text-base font-semibold text-slate-500">g</span>
+              <button type="button" data-calc-target="inputIntakeMl" aria-label="Calculator" class="w-12 h-12 shrink-0 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center transition">
+                <i data-lucide="calculator" class="w-5 h-5"></i>
+              </button>
             </div>
             <div class="grid grid-cols-5 gap-2 mt-2.5">
               <button type="button" data-target="inputIntakeMl" data-val="50" class="preset-btn h-11 rounded-xl bg-teal-50 text-teal-800 font-bold text-sm hover:bg-teal-100 transition">+50</button>
@@ -233,6 +236,9 @@
             <div class="flex items-center gap-3">
               <input type="number" id="inputOutputMl" min="0" max="3000" step="10" placeholder="250" class="flex-1 h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-amber-800 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-100 outline-none" />
               <span class="text-base font-semibold text-slate-500">g</span>
+              <button type="button" data-calc-target="inputOutputMl" aria-label="Calculator" class="w-12 h-12 shrink-0 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center transition">
+                <i data-lucide="calculator" class="w-5 h-5"></i>
+              </button>
             </div>
             <div class="grid grid-cols-5 gap-2 mt-2.5">
               <button type="button" data-target="inputOutputMl" data-val="50" class="preset-btn h-11 rounded-xl bg-amber-50 text-amber-800 font-bold text-sm hover:bg-amber-100 transition">+50</button>
@@ -566,6 +572,24 @@
   <!-- Toast Container -->
   <div id="toastWrap" role="status" aria-live="polite" aria-atomic="false" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center w-full max-w-sm px-4"></div>
 
+  <!-- Calculator Modal -->
+  <div id="calcModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xs p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900" data-i18n="calcTitle">小計算機</h3>
+        <button type="button" id="calcCloseBtn" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition" aria-label="Close">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="rounded-2xl bg-slate-50 border border-slate-100 px-4 py-3 text-right">
+        <div id="calcExpr" class="text-sm text-slate-500 tabular-nums break-all min-h-[20px]"></div>
+        <div id="calcResult" class="text-3xl font-bold text-slate-900 tabular-nums">0</div>
+      </div>
+      <div id="calcPad" class="grid grid-cols-4 gap-2"></div>
+      <button type="button" id="calcApplyBtn" class="w-full h-12 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold transition" data-i18n="btnCalcApply">帶入數量</button>
+    </div>
+  </div>
+
   <!-- QR Scanner Modal -->
   <div id="scannerModal" role="dialog" aria-modal="true" aria-labelledby="scannerTitle" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3">
@@ -687,6 +711,8 @@
         toastScannerUnavailable: '掃描功能載入失敗，請改用手機相機掃描 QR code',
         toastUpdateReady: '新版已下載，重新整理後生效',
         btnManualSetup: '手動設定',
+        calcTitle: '小計算機',
+        btnCalcApply: '帶入數量',
         toastNoSecret: '請先設定共用密鑰',
         btnSyncPending: '同步未上傳資料',
         btnPullSheet: '從試算表讀取',
@@ -871,6 +897,8 @@
         toastScannerUnavailable: 'Scanner failed to load. Please scan the QR code with your phone camera instead.',
         toastUpdateReady: 'A new version is ready. Refresh to apply it.',
         btnManualSetup: 'Manual setup',
+        calcTitle: 'Calculator',
+        btnCalcApply: 'Use this amount',
         toastNoSecret: 'Please set the shared secret first',
         btnSyncPending: 'Sync Pending',
         btnPullSheet: 'Load from Sheet',
@@ -1055,6 +1083,8 @@
         toastScannerUnavailable: 'Pemindai gagal dimuat. Pindai kode QR dengan kamera HP saja.',
         toastUpdateReady: 'Versi baru siap. Muat ulang untuk menerapkannya.',
         btnManualSetup: 'Pengaturan manual',
+        calcTitle: 'Kalkulator',
+        btnCalcApply: 'Gunakan jumlah ini',
         toastNoSecret: 'Silakan isi kunci bersama dulu',
         btnSyncPending: 'Sinkron Data Lokal',
         btnPullSheet: 'Ambil dari Sheet',
@@ -2711,6 +2741,108 @@
         if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
         if (!state.sheetSecret) { showToast(t('toastNoSecret'), 'warn'); return; }
         copyText(buildSetupLink(), t('toastSetupLinkCopied'));
+      });
+
+
+      // =====================================================
+      // 小計算機（攝入／排出數量）
+      // =====================================================
+      let calcTargetId = null;
+      let calcExpr = '';
+      function evalCalc(expr) {
+        // 只允許數字、小數點與 + - * /，逐段計算（先乘除後加減）
+        if (!expr || !/^[0-9.+\-*/ ]+$/.test(expr)) return null;
+        const tokens = expr.match(/\d+(?:\.\d*)?|\.\d+|[+\-*/]/g);
+        if (!tokens || tokens.join('') !== expr.replace(/ /g, '')) return null;
+        const nums = [], ops = [];
+        let expectNum = true, sign = 1;
+        for (const tok of tokens) {
+          if (expectNum) {
+            if (tok === '-') { sign = -sign; continue; }
+            if (tok === '+') { continue; }
+            if ('*/'.includes(tok)) return null;
+            nums.push(sign * parseFloat(tok)); sign = 1; expectNum = false;
+          } else {
+            if (!'+-*/'.includes(tok)) return null;
+            ops.push(tok); expectNum = true;
+          }
+        }
+        if (expectNum || nums.length !== ops.length + 1) return null;
+        // 先乘除
+        const n2 = [nums[0]], o2 = [];
+        ops.forEach((op, i) => {
+          if (op === '*') n2[n2.length - 1] *= nums[i + 1];
+          else if (op === '/') { if (nums[i + 1] === 0) throw new Error('div0'); n2[n2.length - 1] /= nums[i + 1]; }
+          else { o2.push(op); n2.push(nums[i + 1]); }
+        });
+        let result = n2[0];
+        o2.forEach((op, i) => { result = op === '+' ? result + n2[i + 1] : result - n2[i + 1]; });
+        return Number.isFinite(result) ? result : null;
+      }
+      function renderCalc() {
+        document.getElementById('calcExpr').textContent = calcExpr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−');
+        let preview = '0';
+        try {
+          const v = evalCalc(calcExpr);
+          if (v !== null) preview = String(Math.round(v * 100) / 100);
+          else if (calcExpr) preview = '—';
+        } catch (e) { preview = '—'; }
+        document.getElementById('calcResult').textContent = preview;
+      }
+      function openCalc(targetId) {
+        calcTargetId = targetId;
+        const cur = parseFloat(document.getElementById(targetId).value);
+        calcExpr = Number.isFinite(cur) && cur > 0 ? String(cur) : '';
+        renderCalc();
+        document.getElementById('calcModal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+      function closeCalc(apply) {
+        if (apply && calcTargetId) {
+          try {
+            const v = evalCalc(calcExpr);
+            if (v !== null) {
+              const input = document.getElementById(calcTargetId);
+              const max = parseFloat(input.max) || 3000;
+              input.value = Math.min(max, Math.max(0, Math.round(v)));
+            }
+          } catch (e) { /* 無效算式不帶入 */ }
+        }
+        document.getElementById('calcModal').classList.add('hidden');
+        calcTargetId = null; calcExpr = '';
+      }
+      (function buildCalcPad() {
+        const keys = ['C', '⌫', '÷', '×', '7', '8', '9', '−', '4', '5', '6', '+', '1', '2', '3', '=', '0', '.'];
+        const pad = document.getElementById('calcPad');
+        pad.innerHTML = keys.map(k => {
+          const span = k === '0' ? ' col-span-2' : '';
+          const cls = k === '=' ? 'bg-teal-700 text-white hover:bg-teal-800'
+            : '÷×−+C⌫'.includes(k) ? 'bg-teal-50 text-teal-800 hover:bg-teal-100'
+            : 'bg-slate-50 text-slate-800 hover:bg-slate-100';
+          return `<button type="button" data-calc-key="${k}" class="h-12 rounded-xl font-bold text-lg transition ${cls}${span}">${k}</button>`;
+        }).join('');
+        pad.addEventListener('click', e => {
+          const btn = e.target.closest('[data-calc-key]');
+          if (!btn) return;
+          const k = btn.dataset.calcKey;
+          if (k === 'C') calcExpr = '';
+          else if (k === '⌫') calcExpr = calcExpr.slice(0, -1);
+          else if (k === '=') {
+            try { const v = evalCalc(calcExpr); if (v !== null) calcExpr = String(Math.round(v * 100) / 100); } catch (err) {}
+          } else {
+            const map = { '×': '*', '÷': '/', '−': '-' };
+            calcExpr += map[k] || k;
+          }
+          renderCalc();
+        });
+      })();
+      document.querySelectorAll('[data-calc-target]').forEach(btn => {
+        btn.addEventListener('click', () => openCalc(btn.dataset.calcTarget));
+      });
+      document.getElementById('calcApplyBtn').addEventListener('click', () => closeCalc(true));
+      document.getElementById('calcCloseBtn').addEventListener('click', () => closeCalc(true));
+      document.getElementById('calcModal').addEventListener('click', e => {
+        if (e.target.id === 'calcModal') closeCalc(true);
       });
 
       document.getElementById('exportJsonBtn').addEventListener('click', exportJsonBackup);
