@@ -29,6 +29,9 @@
       -webkit-tap-highlight-color: transparent;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* 防 iOS 連點兩下放大（捏合縮放仍可用） */
+    button, a, input, select, textarea, label { touch-action: manipulation; }
+    #calcPad button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .safe-pb { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
     @media (min-width: 640px) { .safe-pb { padding-bottom: 2.5rem; } }
     input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; }
