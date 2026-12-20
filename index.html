@@ -190,7 +190,7 @@
       </div>
 
       <!-- Entry Form Card -->
-      <form id="careForm" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 card-shadow space-y-5">
+      <form id="careForm" novalidate class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 card-shadow space-y-5">
         <!-- Date & Time Row -->
         <div class="grid grid-cols-2 gap-3">
           <div class="min-w-0">
@@ -212,7 +212,7 @@
           <div>
             <label for="inputIntakeMl" class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelAmountMl">數量 (g)</label>
             <div class="flex items-center gap-3">
-              <input type="number" id="inputIntakeMl" min="0" max="3000" step="10" placeholder="200" class="flex-1 h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-teal-800 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
+              <input type="number" id="inputIntakeMl" min="0" max="3000" step="1" placeholder="200" class="flex-1 h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-teal-800 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none" />
               <span class="text-base font-semibold text-slate-500">g</span>
               <button type="button" data-calc-target="inputIntakeMl" aria-label="Calculator" class="w-12 h-12 shrink-0 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center transition">
                 <i data-lucide="calculator" class="w-5 h-5"></i>
@@ -237,7 +237,7 @@
           <div>
             <label for="inputOutputMl" class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelAmountMl">數量 (g)</label>
             <div class="flex items-center gap-3">
-              <input type="number" id="inputOutputMl" min="0" max="3000" step="10" placeholder="250" class="flex-1 h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-amber-800 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-100 outline-none" />
+              <input type="number" id="inputOutputMl" min="0" max="3000" step="1" placeholder="250" class="flex-1 h-14 px-4 rounded-xl border border-slate-200 bg-slate-50 text-2xl font-bold tabular-nums text-amber-800 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-100 outline-none" />
               <span class="text-base font-semibold text-slate-500">g</span>
               <button type="button" data-calc-target="inputOutputMl" aria-label="Calculator" class="w-12 h-12 shrink-0 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center transition">
                 <i data-lucide="calculator" class="w-5 h-5"></i>
@@ -562,7 +562,7 @@
       </div>
     </section>
     <footer class="pt-2 pb-1 text-center text-xs text-slate-400">
-      <span data-i18n="appTitle">長輩照護紀錄</span> · v<span id="appVersion">1.0.0</span> (<span id="appVersionDate">2026-12-19</span>)
+      <span data-i18n="appTitle">長輩照護紀錄</span> · v<span id="appVersion">1.0.1</span> (<span id="appVersionDate">2026-12-20</span>)
     </footer>
   </main>
 
@@ -1231,9 +1231,10 @@
     // =====================================================
     // 版本（每次進版更新這裡，並同步 sw.js 的 CACHE_VERSION）
     // v1.0.0 (2026-12-19)：正式給家人使用版
+    // v1.0.1 (2026-12-20)：修正數量個位數無法儲存（step 限制）、儲存無反應、同步逾時保護
     // =====================================================
-    const APP_VERSION = '1.0.0';
-    const APP_VERSION_DATE = '2026-12-19';
+    const APP_VERSION = '1.0.1';
+    const APP_VERSION_DATE = '2026-12-20';
 
     let state = {
       schemaVersion: SCHEMA_VERSION,
@@ -1776,16 +1777,22 @@
     // POST 是 no-cors（回應不透明），所以上傳後必須 GET 讀回確認，
     // 確認紀錄 id（與 updatedAt）真的在試算表裡，才標記已同步。
     // =====================================================
+    function fetchWithTimeout(url, options, ms) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms || 20000);
+      return fetch(url, Object.assign({}, options || {}, { signal: ctrl.signal }))
+        .finally(() => clearTimeout(timer));
+    }
     async function fetchSheetRecords() {
       const sep = state.sheetUrl.includes('?') ? '&' : '?';
-      const res = await fetch(state.sheetUrl + sep + 'secret=' + encodeURIComponent(state.sheetSecret), { method: 'GET' });
+      const res = await fetchWithTimeout(state.sheetUrl + sep + 'secret=' + encodeURIComponent(state.sheetSecret), { method: 'GET' });
       const json = await res.json();
       if (!json || !json.ok || !Array.isArray(json.records)) throw new Error('pull failed');
       return json.records.map(sanitizeRecord).filter(Boolean);
     }
 
     async function pushAndVerify(recordsArr, deleteIds) {
-      await fetch(state.sheetUrl, {
+      await fetchWithTimeout(state.sheetUrl, {
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
