@@ -186,6 +186,12 @@
             </div>
             <span class="font-bold text-sm" data-i18n="typeSpO2">血氧 / 體溫</span>
           </button>
+          <button type="button" data-type="event" class="type-card col-span-2 sm:col-span-4 flex flex-row items-center justify-center gap-2 p-3.5 rounded-2xl border-2 transition-all bg-white">
+            <div class="w-9 h-9 rounded-full bg-violet-50 text-violet-700 flex items-center justify-center">
+              <i data-lucide="star" class="w-5 h-5"></i>
+            </div>
+            <span class="font-bold text-sm" data-i18n="typeEvent">重要記事</span>
+          </button>
         </div>
       </div>
 
@@ -291,6 +297,18 @@
           <div id="spo2Feedback" class="hidden rounded-xl px-4 py-2.5 text-sm font-semibold"></div>
         </div>
 
+        <!-- Event Fields -->
+        <div id="fields-event" class="type-fields space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-2" data-i18n="labelEventCat">類別</label>
+            <div id="eventCatChips" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div>
+            <label for="inputEventText" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelEventText">內容</label>
+            <textarea id="inputEventText" rows="3" maxlength="500" data-i18n-ph="phEventText" placeholder="例如：抽血檢查腎功能，報告三天後出來" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base focus:bg-white focus:border-violet-500 focus:ring-2 focus:ring-violet-100 outline-none"></textarea>
+          </div>
+        </div>
+
         <!-- Caregiver & Quick Notes -->
         <div class="pt-3 border-t border-slate-100 space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -376,6 +394,15 @@
         </div>
       </div>
 
+      <!-- Latest important events -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-violet-100 card-shadow">
+        <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+          <i data-lucide="star" class="w-4 h-4 text-violet-700"></i>
+          <span data-i18n="dashEventTitle">重要記事（最新三筆）</span>
+        </h3>
+        <div id="dashEventList" class="space-y-2.5"></div>
+      </div>
+
       <!-- Notes summary -->
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 card-shadow">
         <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
@@ -429,6 +456,7 @@
           <option value="output" data-i18n="typeOutput">排出量</option>
           <option value="bp" data-i18n="typeBP">血壓 / 心率</option>
           <option value="spo2" data-i18n="typeSpO2">血氧 / 體溫</option>
+          <option value="event" data-i18n="typeEvent">重要記事</option>
         </select>
         <input type="search" id="filterSearch" data-i18n-ph="histSearchPh" data-i18n-aria="ariaHistSearch" placeholder="搜尋照護者、備註或種類…" aria-label="搜尋歷史紀錄" class="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600 flex-1 min-w-[160px]" />
         <span class="date-wrap block"><span class="date-display" data-date-display="filterDate"></span><input type="date" id="filterDate" class="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium outline-none focus:border-teal-600" /></span>
@@ -562,7 +590,7 @@
       </div>
     </section>
     <footer class="pt-2 pb-1 text-center text-xs text-slate-400">
-      <span data-i18n="appTitle">長輩照護紀錄</span> · v<span id="appVersion">1.0.1</span> (<span id="appVersionDate">2026-12-20</span>)
+      <span data-i18n="appTitle">長輩照護紀錄</span> · v<span id="appVersion">1.1.0</span> (<span id="appVersionDate">2026-12-21</span>)
     </footer>
   </main>
 
@@ -732,6 +760,13 @@
         btnManualSetup: '手動設定',
         calcTitle: '小計算機',
         notesSummaryTitle: '當日備註總結',
+        typeEvent: '重要記事',
+        labelEventCat: '類別',
+        labelEventText: '內容',
+        phEventText: '例如：抽血檢查腎功能，報告三天後出來',
+        dashEventTitle: '重要記事（最新三筆）',
+        dashEventEmpty: '還沒有重要記事。',
+        toastEventEmpty: '請填寫重要記事內容',
         notesSummaryEmpty: '這天沒有備註紀錄。',
         btnCalcApply: '帶入數量',
         toastNoSecret: '請先設定共用密鑰',
@@ -829,6 +864,13 @@
           { key: 'vomit', label: '嘔吐' },
           { key: 'drain', label: '引流' }
         ],
+        eventCats: [
+          { key: 'blood', label: '抽血' },
+          { key: 'visit', label: '看診' },
+          { key: 'order', label: '醫囑' },
+          { key: 'meds', label: '用藥調整' },
+          { key: 'other', label: '其他' }
+        ],
         quickNotes: ['精神很好', '已服藥', '飯後測量', '稍微咳嗽', '剛起床', '食慾不好', '腳痛', '胃脹氣']
       },
       en: {
@@ -920,6 +962,13 @@
         btnManualSetup: 'Manual setup',
         calcTitle: 'Calculator',
         notesSummaryTitle: 'Notes for the day',
+        typeEvent: 'Important event',
+        labelEventCat: 'Category',
+        labelEventText: 'Details',
+        phEventText: 'e.g., Blood test for kidney function, results in 3 days',
+        dashEventTitle: 'Important events (latest 3)',
+        dashEventEmpty: 'No important events yet.',
+        toastEventEmpty: 'Please enter the event details',
         notesSummaryEmpty: 'No notes recorded for this day.',
         btnCalcApply: 'Use this amount',
         toastNoSecret: 'Please set the shared secret first',
@@ -1017,6 +1066,13 @@
           { key: 'vomit', label: 'Vomit' },
           { key: 'drain', label: 'Drain' }
         ],
+        eventCats: [
+          { key: 'blood', label: 'Blood test' },
+          { key: 'visit', label: 'Doctor visit' },
+          { key: 'order', label: "Doctor's orders" },
+          { key: 'meds', label: 'Medication change' },
+          { key: 'other', label: 'Other' }
+        ],
         quickNotes: ['Feeling good', 'Meds taken', 'After meal', 'Mild cough', 'Just woke up', 'Poor appetite', 'Foot pain', 'Bloating']
       },
       id: {
@@ -1108,6 +1164,13 @@
         btnManualSetup: 'Pengaturan manual',
         calcTitle: 'Kalkulator',
         notesSummaryTitle: 'Catatan hari ini',
+        typeEvent: 'Catatan penting',
+        labelEventCat: 'Kategori',
+        labelEventText: 'Isi catatan',
+        phEventText: 'mis. Tes darah fungsi ginjal, hasil 3 hari lagi',
+        dashEventTitle: 'Catatan penting (3 terbaru)',
+        dashEventEmpty: 'Belum ada catatan penting.',
+        toastEventEmpty: 'Silakan isi catatan penting',
         notesSummaryEmpty: 'Tidak ada catatan untuk hari ini.',
         btnCalcApply: 'Gunakan jumlah ini',
         toastNoSecret: 'Silakan isi kunci bersama dulu',
@@ -1205,6 +1268,13 @@
           { key: 'vomit', label: 'Muntah' },
           { key: 'drain', label: 'Drainase' }
         ],
+        eventCats: [
+          { key: 'blood', label: 'Tes darah' },
+          { key: 'visit', label: 'Periksa dokter' },
+          { key: 'order', label: 'Instruksi dokter' },
+          { key: 'meds', label: 'Perubahan obat' },
+          { key: 'other', label: 'Lainnya' }
+        ],
         quickNotes: ['Kondisi baik', 'Sudah minum obat', 'Setelah makan', 'Batuk ringan', 'Baru bangun', 'Nafsu makan kurang', 'Sakit kaki', 'Perut kembung']
       }
     };
@@ -1228,13 +1298,16 @@
     }
     const SCHEMA_VERSION = 2;
     const RECORD_TYPES = ['intake', 'output', 'bp', 'spo2'];
+    const UI_TYPES = [...RECORD_TYPES, 'event'];
+    const isEventRec = r => r.type === 'intake' && typeof r.intakeCat === 'string' && r.intakeCat.startsWith('event_');
     // =====================================================
     // 版本（每次進版更新這裡，並同步 sw.js 的 CACHE_VERSION）
     // v1.0.0 (2026-12-19)：正式給家人使用版
     // v1.0.1 (2026-12-20)：修正數量個位數無法儲存（step 限制）、儲存無反應、同步逾時保護
+    // v1.1.0 (2026-12-21)：重要記事（獨立按鈕選類別填內容，總覽最新三筆；後端不改，借用攝入欄位存放）
     // =====================================================
-    const APP_VERSION = '1.0.1';
-    const APP_VERSION_DATE = '2026-12-20';
+    const APP_VERSION = '1.1.0';
+    const APP_VERSION_DATE = '2026-12-21';
 
     let state = {
       schemaVersion: SCHEMA_VERSION,
@@ -1243,6 +1316,7 @@
       activeType: 'intake',
       intakeCat: 'meal',
       outputCat: 'urine',
+      eventCat: 'visit',
       elderName: '黃阿嬤',
       caregiver: '',
       sheetUrl: '',
@@ -1374,6 +1448,7 @@
       } else if (r.type === 'spo2') {
         out.spo2 = numOrNull(r.spo2, 50, 100);
         out.temp = numOrNull(r.temp, 34, 42);
+        out.pulse = numOrNull(r.pulse, 30, 200);
         if (out.spo2 === null) return null;
       }
       return out;
@@ -1503,7 +1578,7 @@
 
     function getCatLabel(type, key) {
       const langPack = I18N[state.lang] || I18N.zh;
-      const list = type === 'intake' ? langPack.intakeCats : langPack.outputCats;
+      const list = type === 'intake' ? langPack.intakeCats : type === 'event' ? langPack.eventCats : langPack.outputCats;
       const found = list.find(c => c.key === key);
       return found ? found.label : key;
     }
@@ -1944,6 +2019,16 @@
           }">${c.label}</button>
       `).join('');
 
+      const evWrap = document.getElementById('eventCatChips');
+      evWrap.innerHTML = I18N[state.lang].eventCats.map(c => `
+        <button type="button" data-cat-type="event" data-cat="${c.key}"
+          class="cat-chip px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold border transition ${
+            state.eventCat === c.key
+              ? 'bg-violet-700 text-white border-violet-700 shadow-xs'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+          }">${c.label}</button>
+      `).join('');
+
       const outWrap = document.getElementById('outputCatChips');
       outWrap.innerHTML = I18N[state.lang].outputCats.map(c => `
         <button type="button" data-cat-type="output" data-cat="${c.key}"
@@ -1994,17 +2079,21 @@
     }
 
     function switchType(type) {
-      if (!RECORD_TYPES.includes(type)) type = 'intake';
+        if (!UI_TYPES.includes(type)) type = 'intake';
       state.activeType = type;
       const borderColors = {
         intake: 'border-teal-600 bg-teal-50/60 text-teal-900',
         output: 'border-amber-500 bg-amber-50/60 text-amber-900',
         bp: 'border-rose-500 bg-rose-50/60 text-rose-900',
-        spo2: 'border-sky-500 bg-sky-50/60 text-sky-900'
+        spo2: 'border-sky-500 bg-sky-50/60 text-sky-900',
+        event: 'border-violet-500 bg-violet-50/60 text-violet-900'
       };
       document.querySelectorAll('.type-card').forEach(card => {
         const active = card.dataset.type === type;
-        card.className = `type-card flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border-2 transition-all ${
+        const layout = card.dataset.type === 'event'
+          ? 'col-span-2 sm:col-span-4 flex flex-row items-center justify-center gap-2 p-3.5'
+          : 'flex flex-col items-center justify-center gap-2 p-4';
+        card.className = `type-card ${layout} rounded-2xl border-2 transition-all ${
           active ? borderColors[type] + ' shadow-sm' : 'border-slate-100 bg-white text-slate-600 hover:border-slate-200'
         }`;
       });
@@ -2015,7 +2104,8 @@
         intake: 'bg-teal-700 hover:bg-teal-800',
         output: 'bg-amber-600 hover:bg-amber-700',
         bp: 'bg-rose-600 hover:bg-rose-700',
-        spo2: 'bg-sky-600 hover:bg-sky-700'
+        spo2: 'bg-sky-600 hover:bg-sky-700',
+        event: 'bg-violet-700 hover:bg-violet-800'
       };
       document.getElementById('saveBtn').className = `primary-btn w-full h-14 rounded-2xl ${btnColors[type]} text-white font-bold text-base flex items-center justify-center gap-2 shadow-md transition-all`;
     }
@@ -2070,7 +2160,7 @@
     function renderMiniStats() {
       const today = getDateStr();
       const todayRecs = state.records.filter(r => r.date === today);
-      const intake = todayRecs.filter(r => r.type === 'intake').reduce((s, r) => s + (Number(r.intakeMl) || 0), 0);
+      const intake = todayRecs.filter(r => r.type === 'intake' && !isEventRec(r)).reduce((s, r) => s + (Number(r.intakeMl) || 0), 0);
       const output = todayRecs.filter(r => r.type === 'output').reduce((s, r) => s + (Number(r.outputMl) || 0), 0);
       const latestBp = sortRecordsDesc(state.records.filter(r => r.type === 'bp'))[0];
       const latestSpo2 = sortRecordsDesc(state.records.filter(r => r.type === 'spo2'))[0];
@@ -2089,7 +2179,7 @@
       const targetDate = dateInput.value;
       const dayRecs = state.records.filter(r => r.date === targetDate);
 
-      const inRecs = dayRecs.filter(r => r.type === 'intake');
+      const inRecs = dayRecs.filter(r => r.type === 'intake' && !isEventRec(r));
       const outRecs = dayRecs.filter(r => r.type === 'output');
       const intakeSum = inRecs.reduce((s, r) => s + (Number(r.intakeMl) || 0), 0);
       const outputSum = outRecs.reduce((s, r) => s + (Number(r.outputMl) || 0), 0);
@@ -2101,8 +2191,19 @@
       document.getElementById('kpiOutputCount').textContent = `${outRecs.length} ${t('recordsUnit')}`;
 
 
+      // 重要記事：最新三筆（不限所選日期）
+      const eventRecs = sortRecordsDesc(state.records.filter(isEventRec)).slice(0, 3);
+      document.getElementById('dashEventList').innerHTML = eventRecs.length
+        ? eventRecs.map(r => `
+          <div class="flex items-start gap-2.5 text-sm">
+            <span class="tabular-nums font-semibold text-slate-500 shrink-0">${escapeHtml((r.date || '').replaceAll('-', '/'))}</span>
+            <span class="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 text-xs font-semibold shrink-0">${escapeHtml(getCatLabel('event', r.intakeCat.slice(6)))}</span>
+            <span class="text-slate-800">${escapeHtml(r.notes)}${r.caregiver ? ` <span class="text-slate-400 text-xs">· ${escapeHtml(r.caregiver)}</span>` : ''}</span>
+          </div>`).join('')
+        : `<p class="text-sm text-slate-400">${escapeHtml(t('dashEventEmpty'))}</p>`;
+
       // 當日備註總結：所選日期所有有備註的紀錄，依時間排序
-      const noteRecs = dayRecs.filter(r => (r.notes || '').trim())
+      const noteRecs = dayRecs.filter(r => (r.notes || '').trim() && !isEventRec(r))
         .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
       const typeLabel = { intake: t('typeIntake'), output: t('typeOutput'), bp: t('typeBP'), spo2: t('typeSpO2') };
       document.getElementById('dashNotesList').innerHTML = noteRecs.length
@@ -2166,7 +2267,7 @@
       // 7-day I/O bar chart（以所選日期為終點）
       const days = sevenDaysEnding(targetDate);
       const labels7 = days.map(d => d.slice(5));
-      const intake7 = days.map(d => state.records.filter(r => r.date === d && r.type === 'intake').reduce((s, r) => s + (Number(r.intakeMl) || 0), 0));
+      const intake7 = days.map(d => state.records.filter(r => r.date === d && r.type === 'intake' && !isEventRec(r)).reduce((s, r) => s + (Number(r.intakeMl) || 0), 0));
       const output7 = days.map(d => state.records.filter(r => r.date === d && r.type === 'output').reduce((s, r) => s + (Number(r.outputMl) || 0), 0));
 
       const ioCtx = document.getElementById('ioChart').getContext('2d');
@@ -2232,14 +2333,18 @@
       const fDate = document.getElementById('filterDate').value;
       const query = document.getElementById('filterSearch').value;
       let list = sortRecordsDesc(state.records);
-      if (fType !== 'all') list = list.filter(r => r.type === fType);
+      if (fType === 'event') list = list.filter(isEventRec);
+      else if (fType === 'intake') list = list.filter(r => r.type === 'intake' && !isEventRec(r));
+      else if (fType !== 'all') list = list.filter(r => r.type === fType);
       if (fDate) list = list.filter(r => r.date === fDate);
       if (query.trim()) {
         list = list.filter(r => {
-          const typeLabel = r.type === 'intake' ? t('typeIntake')
+          const typeLabel = isEventRec(r) ? t('typeEvent')
+            : r.type === 'intake' ? t('typeIntake')
             : r.type === 'output' ? t('typeOutput')
             : r.type === 'bp' ? t('typeBP') : t('typeSpO2');
-          const catLabel = r.type === 'intake' ? getCatLabel('intake', r.intakeCat)
+          const catLabel = isEventRec(r) ? getCatLabel('event', r.intakeCat.slice(6))
+            : r.type === 'intake' ? getCatLabel('intake', r.intakeCat)
             : r.type === 'output' ? getCatLabel('output', r.outputCat) : '';
           return recordMatchesSearch(r, query, `${typeLabel} ${catLabel}`);
         });
@@ -2270,13 +2375,17 @@
         intake: { icon: 'cup-soda', cls: 'bg-teal-50 text-teal-700' },
         output: { icon: 'droplets', cls: 'bg-amber-50 text-amber-700' },
         bp: { icon: 'activity', cls: 'bg-rose-50 text-rose-600' },
-        spo2: { icon: 'wind', cls: 'bg-sky-50 text-sky-600' }
+        spo2: { icon: 'wind', cls: 'bg-sky-50 text-sky-600' },
+        event: { icon: 'star', cls: 'bg-violet-50 text-violet-700' }
       };
 
       wrap.innerHTML = shown.map(r => {
-        const meta = iconMap[r.type] || iconMap.intake;
+        const meta = isEventRec(r) ? iconMap.event : (iconMap[r.type] || iconMap.intake);
         let mainVal = '', subVal = '';
-        if (r.type === 'intake') {
+        if (isEventRec(r)) {
+          mainVal = getCatLabel('event', r.intakeCat.slice(6));
+          subVal = t('typeEvent');
+        } else if (r.type === 'intake') {
           mainVal = `${r.intakeMl} g`;
           subVal = getCatLabel('intake', r.intakeCat);
         } else if (r.type === 'output') {
@@ -2445,7 +2554,7 @@
       label.textContent = editingId ? t('btnSaveEdit') : t('btnSave');
     }
     function clearValueFields() {
-      ['inputIntakeMl', 'inputOutputMl', 'inputSys', 'inputDia', 'inputPulse', 'inputSpO2', 'inputTemp', 'inputSpO2Pulse', 'inputNotes'].forEach(id => {
+      ['inputIntakeMl', 'inputOutputMl', 'inputSys', 'inputDia', 'inputPulse', 'inputSpO2', 'inputTemp', 'inputSpO2Pulse', 'inputEventText', 'inputNotes'].forEach(id => {
         document.getElementById(id).value = '';
       });
       updateBpFeedback();
@@ -2456,12 +2565,16 @@
       if (!rec) return;
       editingId = id;
       switchTab('log');
-      switchType(rec.type);
+      switchType(isEventRec(rec) ? 'event' : rec.type);
       document.getElementById('inputDate').value = rec.date;
       document.getElementById('inputTime').value = rec.time;
       document.getElementById('inputCaregiver').value = rec.caregiver || '';
       document.getElementById('inputNotes').value = rec.notes || '';
-      if (rec.type === 'intake') {
+      if (isEventRec(rec)) {
+        state.eventCat = rec.intakeCat.slice(6) || 'other';
+        document.getElementById('inputEventText').value = rec.notes || '';
+        document.getElementById('inputNotes').value = '';
+      } else if (rec.type === 'intake') {
         state.intakeCat = rec.intakeCat || 'water';
         document.getElementById('inputIntakeMl').value = rec.intakeMl ?? '';
       } else if (rec.type === 'output') {
@@ -2556,6 +2669,7 @@
         const chip = e.target.closest('.cat-chip');
         if (chip) {
           if (chip.dataset.catType === 'intake') state.intakeCat = chip.dataset.cat;
+          else if (chip.dataset.catType === 'event') state.eventCat = chip.dataset.cat;
           else state.outputCat = chip.dataset.cat;
           renderCategoryChips();
           return;
@@ -2629,7 +2743,7 @@
           timestamp: existing ? existing.timestamp : nowIso,
           updatedAt: nowIso,
           date, time,
-          type: state.activeType,
+          type: state.activeType === 'event' ? 'intake' : state.activeType,
           caregiver, notes,
           lang: state.lang,
           synced: false,
@@ -2666,6 +2780,13 @@
           rec.spo2 = spo2;
           rec.temp = temp ? Number(temp) : null;
           rec.pulse = spo2Pulse ? Number(spo2Pulse) : null;
+        } else if (state.activeType === 'event') {
+          const text = document.getElementById('inputEventText').value.trim();
+          if (!text) { showToast(t('toastEventEmpty'), 'warn'); return; }
+          // 後端不改：以攝入類型＋event_ 類別存放，數量 0.01 為佔位，網站統計會排除
+          rec.intakeMl = 0.01;
+          rec.intakeCat = 'event_' + state.eventCat;
+          rec.notes = notes ? `${text}（${notes}）` : text;
         }
 
         if (caregiver) state.caregiver = caregiver;
