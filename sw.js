@@ -4,7 +4,10 @@
 // - 同源靜態檔 stale-while-revalidate
 // - CDN 資源（Tailwind/Chart.js/Lucide/QR/字體）cache-first，離線也能完整顯示
 // - Apps Script API 與所有非 GET 請求一律不攔截、不快取（照護資料不進快取）
+const CACHE_PREFIX = 'long-care-v';
 const CACHE_VERSION = 'long-care-v1.1.0';
+const SCOPE_PATH = new URL(self.registration.scope).pathname;
+const PREVIEW_PATH_PREFIX = SCOPE_PATH.endsWith('/') ? `${SCOPE_PATH}preview/` : `${SCOPE_PATH}/preview/`;
 const APP_SHELL = [
   './',
   './index.html',
@@ -34,7 +37,12 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
+      // 只清理同前綴的舊快取，避免正式版與各分支預覽版互相刪除快取
+      .then((keys) => Promise.all(
+        keys
+          .filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_VERSION)
+          .map((k) => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });
@@ -46,6 +54,9 @@ self.addEventListener('fetch', (event) => {
 
   // 照護資料 API 永遠走網路，不快取
   if (url.hostname === 'script.google.com') return;
+
+  // 正式版 SW 不攔截 /preview/ 子路徑，避免覆寫正式版離線首頁快取
+  if (url.origin === self.location.origin && url.pathname.startsWith(PREVIEW_PATH_PREFIX)) return;
 
   // 頁面導覽：network-first，離線回退快取首頁
   if (req.mode === 'navigate') {
