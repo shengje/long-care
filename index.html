@@ -70,6 +70,21 @@
 
   <!-- Top Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-teal-100">
+    <!-- Preview Banner (shown only on preview builds) -->
+    <div id="previewBanner" class="hidden bg-amber-400 text-amber-950 border-b border-amber-500/40">
+      <div class="max-w-4xl mx-auto px-4 py-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] font-semibold leading-snug">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+          <span id="previewBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-950 text-amber-50 font-bold tracking-wide">DEV</span>
+          <span id="previewLabel" class="font-bold truncate max-w-[14rem] sm:max-w-none"></span>
+          <span id="previewCommit" class="font-mono opacity-80 hidden"></span>
+          <span id="previewIsolated" class="opacity-90">資料與正式版隔離</span>
+        </div>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <a id="previewAllLink" href="../" class="underline underline-offset-2 hover:opacity-80">全部預覽</a>
+          <a id="previewProdLink" href="../../" class="underline underline-offset-2 hover:opacity-80">正式版</a>
+        </div>
+      </div>
+    </div>
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -871,7 +886,11 @@
           { key: 'meds', label: '用藥調整' },
           { key: 'other', label: '其他' }
         ],
-        quickNotes: ['精神很好', '已服藥', '飯後測量', '稍微咳嗽', '剛起床', '食慾不好', '腳痛', '胃脹氣']
+        quickNotes: ['精神很好', '已服藥', '飯後測量', '稍微咳嗽', '剛起床', '食慾不好', '腳痛', '胃脹氣'],
+        previewBadge: '開發試用',
+        previewIsolated: '資料與正式版隔離（本機獨立空間）',
+        previewAllLink: '全部預覽',
+        previewProdLink: '正式版'
       },
       en: {
         appTitle: 'ElderCare Log',
@@ -1073,7 +1092,11 @@
           { key: 'meds', label: 'Medication change' },
           { key: 'other', label: 'Other' }
         ],
-        quickNotes: ['Feeling good', 'Meds taken', 'After meal', 'Mild cough', 'Just woke up', 'Poor appetite', 'Foot pain', 'Bloating']
+        quickNotes: ['Feeling good', 'Meds taken', 'After meal', 'Mild cough', 'Just woke up', 'Poor appetite', 'Foot pain', 'Bloating'],
+        previewBadge: 'PREVIEW',
+        previewIsolated: 'Isolated from production data (local sandbox)',
+        previewAllLink: 'All previews',
+        previewProdLink: 'Production'
       },
       id: {
         appTitle: 'Catatan Perawatan',
@@ -1275,14 +1298,30 @@
           { key: 'meds', label: 'Perubahan obat' },
           { key: 'other', label: 'Lainnya' }
         ],
-        quickNotes: ['Kondisi baik', 'Sudah minum obat', 'Setelah makan', 'Batuk ringan', 'Baru bangun', 'Nafsu makan kurang', 'Sakit kaki', 'Perut kembung']
+        quickNotes: ['Kondisi baik', 'Sudah minum obat', 'Setelah makan', 'Batuk ringan', 'Baru bangun', 'Nafsu makan kurang', 'Sakit kaki', 'Perut kembung'],
+        previewBadge: 'UJI COBA',
+        previewIsolated: 'Terpisah dari data produksi (penyimpanan lokal)',
+        previewAllLink: 'Semua pratinjau',
+        previewProdLink: 'Versi produksi'
       }
     };
 
     // =====================================================
     // State & Storage Helpers
     // =====================================================
-    const STORE_KEY = 'eldercare_app_v2';
+    // 正式版維持 null；預覽版建置時會由 scripts/build-site.mjs 填入環境資訊。
+    const PREVIEW_META = null;
+    const PREVIEW_PATH_MATCH = /(?:^|\/)preview\/([^/]+)(?:\/|$)/.exec(location.pathname);
+    const ACTIVE_PREVIEW = PREVIEW_META || (PREVIEW_PATH_MATCH ? {
+      slug: PREVIEW_PATH_MATCH[1],
+      label: decodeURIComponent(PREVIEW_PATH_MATCH[1]),
+      branch: decodeURIComponent(PREVIEW_PATH_MATCH[1]),
+      commit: '',
+      builtAt: ''
+    } : null);
+    const STORE_KEY = ACTIVE_PREVIEW
+      ? `eldercare_app_v2_preview_${String(ACTIVE_PREVIEW.slug || 'dev').replace(/[^a-zA-Z0-9_-]/g, '_')}`
+      : 'eldercare_app_v2';
     // 舊版寫死的試算表網址已移除。只保留其雜湊，用來清除裝置上殘留的舊網址（舊網址已曝光，必須停用）。
     const LEGACY_SHEET_URL_HASH = 7648957089658900;
     function legacyUrlHash(s) {
@@ -1953,6 +1992,30 @@
     // =====================================================
     // Rendering Functions
     // =====================================================
+    function renderPreviewBanner() {
+      const banner = document.getElementById('previewBanner');
+      if (!banner) return;
+      if (!ACTIVE_PREVIEW) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      const label = ACTIVE_PREVIEW.label || ACTIVE_PREVIEW.branch || ACTIVE_PREVIEW.slug || 'preview';
+      document.getElementById('previewBadge').textContent = t('previewBadge');
+      document.getElementById('previewLabel').textContent = label;
+      const commitEl = document.getElementById('previewCommit');
+      if (ACTIVE_PREVIEW.commit) {
+        commitEl.textContent = ACTIVE_PREVIEW.commit.slice(0, 7);
+        commitEl.classList.remove('hidden');
+      } else {
+        commitEl.classList.add('hidden');
+      }
+      document.getElementById('previewIsolated').textContent = t('previewIsolated');
+      document.getElementById('previewAllLink').textContent = t('previewAllLink');
+      document.getElementById('previewProdLink').textContent = t('previewProdLink');
+      document.title = `[${t('previewBadge')}: ${label}] ${t('appTitle')}`;
+    }
+
     function applyLanguage() {
       document.documentElement.lang = state.lang === 'en' ? 'en' : state.lang === 'id' ? 'id' : 'zh-Hant';
       document.getElementById('hdrTitle').textContent = t('appTitle');
@@ -1981,6 +2044,7 @@
         }`;
       });
 
+      renderPreviewBanner();
       renderCategoryChips();
       renderQuickNotes();
       updateSyncStatusUI();
@@ -2614,7 +2678,9 @@
       document.getElementById('inputTime').value = getTimeStr();
       document.getElementById('inputCaregiver').value = state.caregiver || '';
       document.getElementById('dashDate').value = getDateStr();
-      document.getElementById('appVersion').textContent = APP_VERSION;
+      document.getElementById('appVersion').textContent = ACTIVE_PREVIEW
+        ? `${APP_VERSION}-preview.${ACTIVE_PREVIEW.slug}`
+        : APP_VERSION;
       document.getElementById('appVersionDate').textContent = APP_VERSION_DATE;
       // 日期統一顯示 YYYY/MM/DD（原生 date 欄位格式受系統地區影響，改用覆蓋顯示）
       function refreshDateDisplays() {
