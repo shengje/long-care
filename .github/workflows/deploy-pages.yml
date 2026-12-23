@@ -41,7 +41,7 @@ jobs:
           path: src
           ref: >-
             ${{
-              github.event_name == 'pull_request' && github.event.pull_request.action != 'closed'
+              github.event_name == 'pull_request' && github.event.action != 'closed'
               && github.event.pull_request.head.sha
               || github.sha
             }}
@@ -61,7 +61,7 @@ jobs:
           PR_NUM: ${{ github.event.pull_request.number || '' }}
           HEAD_REF: ${{ github.event.pull_request.head.ref || '' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
-          PR_ACTION: ${{ github.event.pull_request.action || '' }}
+          PR_ACTION: ${{ github.event.action || '' }}
           PR_URL: ${{ github.event.pull_request.html_url || '' }}
         run: |
           set -euo pipefail
