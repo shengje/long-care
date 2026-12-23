@@ -1,0 +1,10 @@
+{
+  "slug": "pr-2",
+  "branch": "fix/pr-cleanup-action-field",
+  "label": "PR #2 (fix/pr-cleanup-action-field)",
+  "commit": "09dd8e768e86c60948f5440cb39943f020093a52",
+  "shortSha": "09dd8e7",
+  "prUrl": "https://github.com/shengje/long-care/pull/2",
+  "prTitle": "[fix] 修正 PR 合併／關閉後未自動清除預覽頁",
+  "builtAt": "2026-12-23T13:04:51.218Z"
+}
