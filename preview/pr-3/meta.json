@@ -1,0 +1,10 @@
+{
+  "slug": "pr-3",
+  "branch": "feat/soft-delete-recycle-bin",
+  "label": "PR #3 (feat/soft-delete-recycle-bin)",
+  "commit": "9044517be6553c42c92ac66efd05388f5389c0b0",
+  "shortSha": "9044517",
+  "prUrl": "https://github.com/shengje/long-care/pull/3",
+  "prTitle": "[feat] 軟刪除回收區（標記法，不改後端）",
+  "builtAt": "2026-12-25T05:28:32.241Z"
+}
