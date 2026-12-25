@@ -5,7 +5,7 @@
 // - CDN 資源（Tailwind/Chart.js/Lucide/QR/字體）cache-first，離線也能完整顯示
 // - Apps Script API 與所有非 GET 請求一律不攔截、不快取（照護資料不進快取）
 const CACHE_PREFIX = 'long-care-preview-pr-3-';
-const CACHE_VERSION = 'long-care-preview-pr-3-9044517';
+const CACHE_VERSION = 'long-care-preview-pr-3-9eaa53c';
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const PREVIEW_PATH_PREFIX = SCOPE_PATH.endsWith('/') ? `${SCOPE_PATH}preview/` : `${SCOPE_PATH}/preview/`;
 const APP_SHELL = [
