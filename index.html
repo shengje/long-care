@@ -91,14 +91,15 @@
           <i data-lucide="heart-pulse" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 id="hdrTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">長輩照護紀錄</h1>
-            <button type="button" id="syncDot" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 shrink-0 cursor-pointer" title="Sync status">
+          <h1 id="hdrTitle" class="text-base sm:text-lg font-bold text-slate-900 whitespace-nowrap">長輩照護紀錄</h1>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
+            <p id="hdrElder" class="text-xs text-slate-500 whitespace-nowrap">長輩：黃阿嬤</p>
+            <button type="button" id="syncDot" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 shrink-0 cursor-pointer" title="Sync status">
               <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
               <span id="syncLabel">本機模式</span>
             </button>
+            <span id="viewerBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 shrink-0" data-i18n="viewerBadge">觀看模式</span>
           </div>
-          <p id="hdrElder" class="text-xs text-slate-500 truncate">長輩：黃阿嬤</p>
         </div>
       </div>
 
@@ -487,7 +488,7 @@
     <!-- TAB 4: GOOGLE SHEETS SETTINGS -->
     <section id="tab-settings" role="tabpanel" class="tab-panel hidden space-y-5">
       <!-- Elder Profile -->
-      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 card-shadow space-y-4">
+      <div id="profileCard" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 card-shadow space-y-4">
         <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
           <i data-lucide="user-round" class="w-5 h-5 text-teal-700"></i>
           <span data-i18n="setProfileTitle">長輩與照護者資料</span>
@@ -526,6 +527,14 @@
               <span data-i18n="qrSetupTitle">用 QR code 設定其他裝置</span>
             </h3>
             <p class="text-xs sm:text-sm text-slate-600 mt-1" data-i18n="qrSetupDesc">這台裝置已設定好後，顯示 QR code，讓家人手機相機掃描，就能自動填入網址與密鑰，不用手動輸入。</p>
+          </div>
+          <div id="setupRoleRow" class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-600" data-i18n="qrRoleLabel">設定類型：</span>
+            <div class="flex items-center bg-white border border-slate-200 p-1 rounded-xl" role="group" aria-label="Setup role">
+              <button type="button" data-setup-role="full" aria-pressed="true" class="setup-role-btn px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition-all bg-teal-700 text-white" data-i18n="qrRoleFull">完整版設定 QR</button>
+              <button type="button" data-setup-role="viewer" aria-pressed="false" class="setup-role-btn px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition-all text-slate-600 hover:bg-slate-100" data-i18n="qrRoleViewer">觀看版設定 QR</button>
+            </div>
+            <span class="text-xs text-slate-500" data-i18n="qrRoleDesc">觀看版只能看紀錄，不能新增、編輯或刪除。</span>
           </div>
           <div class="flex flex-wrap gap-2.5">
             <button type="button" id="scanSetupQrBtn" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition">
@@ -579,6 +588,19 @@
 
       </div>
 
+      <!-- Recycle Bin (soft delete) -->
+      <div id="recycleCard" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 card-shadow space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="trash-2" class="w-5 h-5 text-rose-600"></i>
+            <span data-i18n="recycleTitle">回收區</span>
+            <span id="recycleCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 hidden">0</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-1" data-i18n="recycleDesc">刪除的紀錄會先放在這裡，30 天內可還原，超過 30 天自動永久刪除。</p>
+        </div>
+        <div id="recycleList" class="space-y-2.5"></div>
+      </div>
+
       <!-- JSON Backup -->
       <div class="bg-white rounded-3xl p-5 border border-slate-100 card-shadow flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -593,7 +615,7 @@
       </div>
 
       <!-- Data Management -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-100 card-shadow flex flex-wrap items-center justify-between gap-3">
+      <div id="dataMgmtCard" class="bg-white rounded-3xl p-5 border border-slate-100 card-shadow flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-bold text-slate-800" data-i18n="dataMgmtTitle">示範資料管理</h3>
           <p class="text-xs text-slate-500" data-i18n="dataMgmtDesc">可重新載入 3 日範例資料，或清空本機紀錄重新開始。</p>
@@ -605,13 +627,13 @@
       </div>
     </section>
     <footer class="pt-2 pb-1 text-center text-xs text-slate-400">
-      <span data-i18n="appTitle">長輩照護紀錄</span> · v<span id="appVersion">1.1.0</span> (<span id="appVersionDate">2026-12-21</span>)
+      <span data-i18n="appTitle">長輩照護紀錄</span> · v<span id="appVersion">1.2.0</span> (<span id="appVersionDate">2026-12-25</span>)
     </footer>
   </main>
 
   <!-- Mobile Bottom Navigation -->
-  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 nav-bottom">
-    <div class="grid grid-cols-4 h-16" role="tablist" data-i18n-aria="ariaMainNav" aria-label="主要導覽">
+  <nav id="mobileNav" class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 nav-bottom">
+    <div id="mobileNavGrid" class="grid grid-cols-4 h-16" role="tablist" data-i18n-aria="ariaMainNav" aria-label="主要導覽">
       <button type="button" role="tab" aria-selected="false" aria-controls="tab-log" data-tab="log" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
         <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="plus-circle" class="w-5 h-5"></i></span>
         <span data-i18n="navLogShort">記錄</span>
@@ -807,7 +829,7 @@
         toastSampleLoaded: '已載入 3 日範例資料',
         toastCleared: '已清空本機資料',
         delTitle: '確認刪除',
-        delBody: '確定要刪除這筆紀錄嗎？',
+        delBody: '這筆紀錄會移到回收區，30 天內可在設定頁還原，超過 30 天自動永久刪除。',
         clearAllTitle: '清空本機資料',
         clearAllBody: '這將清除目前瀏覽器內的所有紀錄（不會刪除 Google Sheet 已上傳的資料）。',
         btnCancel: '取消',
@@ -840,8 +862,34 @@
         toastImportInvalid: '備份檔格式不正確，無法匯入',
         toastStorageFail: '本機儲存失敗，資料可能沒有存下來，請先匯出備份',
         toastStorageRecovered: '本機資料損壞，已保留原始備份並重新開始',
-        toastDeleted: '已刪除紀錄',
-        toastDeletePending: '已刪除本機紀錄，待同步刪除試算表副本',
+        toastDeleted: '已移到回收區，可在設定頁還原',
+        toastDeletePending: '已移到回收區，待同步到試算表',
+        recycleTitle: '回收區',
+        viewerBadge: 'View only',
+        qrRoleLabel: 'Setup type:',
+        qrRoleFull: 'Full setup QR',
+        qrRoleViewer: 'Viewer setup QR',
+        qrRoleDesc: 'Viewer devices can only view records — no adding, editing or deleting.',
+        setupRoleViewerLine: 'This device will be view-only: it can view records but cannot add, edit or delete them.',
+        setupRoleFullLine: 'This device will have full access: it can add, edit and delete records.',
+        viewerBadge: '觀看模式',
+        qrRoleLabel: '設定類型：',
+        qrRoleFull: '完整版設定 QR',
+        qrRoleViewer: '觀看版設定 QR',
+        qrRoleDesc: '觀看版只能看紀錄，不能新增、編輯或刪除。',
+        setupRoleViewerLine: '這台裝置將設為觀看模式：只能觀看紀錄，不能新增、編輯或刪除。',
+        setupRoleFullLine: '這台裝置將設為完整模式：可以新增、編輯與刪除紀錄。',
+        recycleDesc: '刪除的紀錄會先放在這裡，30 天內可還原，超過 30 天自動永久刪除。',
+        recycleEmpty: '回收區是空的。',
+        recycleDeletedAt: '刪除於',
+        btnRestore: '還原',
+        btnPurge: '永久刪除',
+        purgeTitle: '永久刪除',
+        purgeBody: '確定要永久刪除這筆紀錄嗎？刪除後無法還原。',
+        toastRestored: '已還原紀錄',
+        toastRestorePending: '已還原，待同步到試算表',
+        toastPurged: '已永久刪除',
+        toastPurgePending: '已永久刪除本機紀錄，待同步刪除試算表副本',
         toastSyncPartial: '部分資料尚未確認同步，將保留待同步狀態',
         ariaEdit: '編輯',
         ariaDelete: '刪除',
@@ -1013,7 +1061,7 @@
         toastSampleLoaded: 'Loaded 3-day sample data',
         toastCleared: 'Local data cleared',
         delTitle: 'Delete Record',
-        delBody: 'Are you sure you want to delete this record?',
+        delBody: 'This record will move to the recycle bin. You can restore it from Settings within 30 days; after that it is permanently deleted.',
         clearAllTitle: 'Clear Local Data',
         clearAllBody: 'This clears local records in this browser (uploaded Google Sheet rows stay safe).',
         btnCancel: 'Cancel',
@@ -1046,8 +1094,27 @@
         toastImportInvalid: 'Invalid backup file',
         toastStorageFail: 'Local storage failed — data may not be saved. Please export a backup.',
         toastStorageRecovered: 'Local data was corrupted; original preserved and restarted',
-        toastDeleted: 'Record deleted',
-        toastDeletePending: 'Deleted locally; Sheet copy deletion pending sync',
+        toastDeleted: 'Moved to recycle bin; restore it from Settings',
+        toastDeletePending: 'Moved to recycle bin; sync to Sheet pending',
+        recycleTitle: 'Recycle Bin',
+        viewerBadge: 'Mode lihat',
+        qrRoleLabel: 'Jenis pengaturan:',
+        qrRoleFull: 'QR pengaturan penuh',
+        qrRoleViewer: 'QR pengaturan lihat',
+        qrRoleDesc: 'Perangkat mode lihat hanya bisa melihat catatan — tidak bisa menambah, mengubah, atau menghapus.',
+        setupRoleViewerLine: 'Perangkat ini akan menjadi mode lihat: hanya bisa melihat catatan, tidak bisa menambah, mengubah, atau menghapus.',
+        setupRoleFullLine: 'Perangkat ini akan memiliki akses penuh: bisa menambah, mengubah, dan menghapus catatan.',
+        recycleDesc: 'Deleted records stay here for 30 days and can be restored; after 30 days they are permanently deleted.',
+        recycleEmpty: 'The recycle bin is empty.',
+        recycleDeletedAt: 'Deleted',
+        btnRestore: 'Restore',
+        btnPurge: 'Delete forever',
+        purgeTitle: 'Delete Forever',
+        purgeBody: 'Permanently delete this record? This cannot be undone.',
+        toastRestored: 'Record restored',
+        toastRestorePending: 'Restored; sync to Sheet pending',
+        toastPurged: 'Permanently deleted',
+        toastPurgePending: 'Deleted locally; Sheet copy deletion pending sync',
         toastSyncPartial: 'Some data is not confirmed synced yet and stays pending',
         ariaEdit: 'Edit',
         ariaDelete: 'Delete',
@@ -1219,7 +1286,7 @@
         toastSampleLoaded: 'Data contoh 3 hari dimuat',
         toastCleared: 'Data lokal dihapus',
         delTitle: 'Hapus Catatan',
-        delBody: 'Yakin ingin menghapus catatan ini?',
+        delBody: 'Catatan ini akan dipindah ke tempat sampah. Anda dapat memulihkannya dari Pengaturan dalam 30 hari; setelah itu akan dihapus permanen.',
         clearAllTitle: 'Hapus Data Lokal',
         clearAllBody: 'Ini menghapus catatan di perangkat ini (data di Google Sheet tetap aman).',
         btnCancel: 'Batal',
@@ -1252,8 +1319,20 @@
         toastImportInvalid: 'File cadangan tidak valid',
         toastStorageFail: 'Penyimpanan lokal gagal — data mungkin tidak tersimpan. Unduh cadangan.',
         toastStorageRecovered: 'Data lokal rusak; asli disimpan dan dimulai ulang',
-        toastDeleted: 'Catatan dihapus',
-        toastDeletePending: 'Dihapus di perangkat; penghapusan di Sheet menunggu sinkron',
+        toastDeleted: 'Dipindah ke tempat sampah; pulihkan dari Pengaturan',
+        toastDeletePending: 'Dipindah ke tempat sampah; sinkron ke Sheet menunggu',
+        recycleTitle: 'Tempat Sampah',
+        recycleDesc: 'Catatan yang dihapus disimpan di sini selama 30 hari dan dapat dipulihkan; setelah 30 hari akan dihapus permanen.',
+        recycleEmpty: 'Tempat sampah kosong.',
+        recycleDeletedAt: 'Dihapus',
+        btnRestore: 'Pulihkan',
+        btnPurge: 'Hapus permanen',
+        purgeTitle: 'Hapus Permanen',
+        purgeBody: 'Hapus catatan ini secara permanen? Tindakan ini tidak dapat dibatalkan.',
+        toastRestored: 'Catatan dipulihkan',
+        toastRestorePending: 'Dipulihkan; sinkron ke Sheet menunggu',
+        toastPurged: 'Dihapus permanen',
+        toastPurgePending: 'Dihapus di perangkat; penghapusan di Sheet menunggu sinkron',
         toastSyncPartial: 'Sebagian data belum terkonfirmasi tersinkron dan tetap tertunda',
         ariaEdit: 'Edit',
         ariaDelete: 'Hapus',
@@ -1339,14 +1418,54 @@
     const RECORD_TYPES = ['intake', 'output', 'bp', 'spo2'];
     const UI_TYPES = [...RECORD_TYPES, 'event'];
     const isEventRec = r => r.type === 'intake' && typeof r.intakeCat === 'string' && r.intakeCat.startsWith('event_');
+    // 軟刪除（回收區）：刪除不真的移除紀錄，而是在備註最前面加上
+    // __deleted__:<ISO 時間> 標記，以一般編輯同步到試算表（後端不改）。
+    // 所有一般讀取路徑都要排除已刪除紀錄，只有設定頁回收區顯示它們。
+    const DELETED_MARKER_RE = /^__deleted__:(\S+)\n?/;
+    const RECYCLE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+    function deletedAtOf(r) {
+      const m = DELETED_MARKER_RE.exec((r && r.notes) || '');
+      return m ? m[1] : '';
+    }
+    const isDeletedRec = r => !!deletedAtOf(r);
+    function stripDeletedMarker(notes) {
+      return String(notes || '').replace(DELETED_MARKER_RE, '');
+    }
+    function markDeletedNotes(notes, iso) {
+      const marker = `__deleted__:${iso}\n`;
+      // sanitizeRecord 會把 notes 截到 500 字；先截原備註，確保標記完整保留。
+      return marker + stripDeletedMarker(notes).slice(0, Math.max(0, 500 - marker.length));
+    }
+    const activeRecords = () => state.records.filter(r => !isDeletedRec(r));
+    // 前端觀看模式：介面唯讀（後端仍是同一把密鑰，非真正的權限控管）。
+    const isViewer = () => state.role === 'viewer';
+    // 逾期（刪除滿 30 天）的回收區紀錄排入永久刪除佇列；回傳排入筆數。
+    function purgeExpiredDeleted(nowMs) {
+      const cutoff = (nowMs || Date.now()) - RECYCLE_RETENTION_MS;
+      let queued = 0;
+      state.records.forEach(r => {
+        if (r.sample) return;
+        const at = Date.parse(deletedAtOf(r));
+        if (!isNaN(at) && at <= cutoff && !state.pendingDeletes.some(d => d.id === r.id)) {
+          state.pendingDeletes.push({ id: r.id, deletedAt: new Date().toISOString() });
+          queued++;
+        }
+      });
+      if (queued) {
+        const ids = new Set(state.pendingDeletes.map(d => d.id));
+        state.records = state.records.filter(r => !ids.has(r.id));
+      }
+      return queued;
+    }
     // =====================================================
     // 版本（每次進版更新這裡，並同步 sw.js 的 CACHE_VERSION）
     // v1.0.0 (2026-12-19)：正式給家人使用版
     // v1.0.1 (2026-12-20)：修正數量個位數無法儲存（step 限制）、儲存無反應、同步逾時保護
     // v1.1.0 (2026-12-21)：重要記事（獨立按鈕選類別填內容，總覽最新三筆；後端不改，借用攝入欄位存放）
+    // v1.2.0 (2026-12-25)：軟刪除回收區（刪除改為備註標記，30 天內可還原、逾期自動永久刪除）＋前端觀看模式（觀看版設定 QR，介面唯讀；後端不改）
     // =====================================================
-    const APP_VERSION = '1.1.0';
-    const APP_VERSION_DATE = '2026-12-21';
+    const APP_VERSION = '1.2.0';
+    const APP_VERSION_DATE = '2026-12-25';
 
     let state = {
       schemaVersion: SCHEMA_VERSION,
@@ -1363,6 +1482,7 @@
       records: [],
       pendingDeletes: [],
       sampleMode: false,
+      role: 'full',
       lastPullSheetKey: ''
     };
     let editingId = null;
@@ -1526,6 +1646,8 @@
       base.pendingDeletes = sanitizePendingDeletes(parsed.pendingDeletes);
       const deleteIds = new Set(base.pendingDeletes.map(d => d.id));
       base.records = base.records.filter(r => !deleteIds.has(r.id));
+      base.role = parsed.role === 'viewer' ? 'viewer' : 'full';
+      if (base.role === 'viewer' && base.activeTab === 'log') base.activeTab = 'dashboard';
       base.sampleMode = parsed.sampleMode === true;
       if (base.sampleMode) base.records.forEach(r => { r.sample = true; r.synced = false; });
       base.lastPullSheetKey = typeof parsed.lastPullSheetKey === 'string' ? parsed.lastPullSheetKey : '';
@@ -1683,6 +1805,7 @@
     // =====================================================
     const SETUP_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
     let setupQrVisible = false;
+    let setupQrRole = 'full';
 
     function base64UrlEncodeUtf8(str) {
       const bytes = new TextEncoder().encode(str);
@@ -1700,11 +1823,13 @@
       return new TextDecoder().decode(bytes);
     }
 
-    function buildSetupLink() {
+    function buildSetupLink(role) {
       const base = (location.origin && location.origin !== 'null')
         ? location.origin + location.pathname
         : location.href.split('#')[0];
-      const payload = base64UrlEncodeUtf8(JSON.stringify({ v: 1, url: state.sheetUrl, secret: state.sheetSecret }));
+      const obj = { v: 1, url: state.sheetUrl, secret: state.sheetSecret };
+      if (role === 'viewer') obj.role = 'viewer';
+      const payload = base64UrlEncodeUtf8(JSON.stringify(obj));
       return base + '#setup=' + payload;
     }
 
@@ -1714,7 +1839,8 @@
         if (!obj || obj.v !== 1) return null;
         if (typeof obj.url !== 'string' || !SETUP_URL_RE.test(obj.url)) return null;
         if (typeof obj.secret !== 'string' || obj.secret.length < 8 || obj.secret.length > 128) return null;
-        return { url: obj.url, secret: obj.secret };
+        if (obj.role !== undefined && obj.role !== 'viewer' && obj.role !== 'full') return null;
+        return { url: obj.url, secret: obj.secret, role: obj.role === 'viewer' ? 'viewer' : 'full' };
       } catch (e) {
         return null;
       }
@@ -1722,7 +1848,7 @@
 
     function drawSetupQr() {
       if (typeof qrcode !== 'function') throw new Error('qrcode lib not loaded');
-      const link = buildSetupLink();
+      const link = buildSetupLink(setupQrRole);
       let qr = null;
       for (let type = 1; type <= 40; type++) {
         try {
@@ -1763,6 +1889,11 @@
       if (!configured) setupQrVisible = false;
       document.getElementById('toggleSetupQrLabel').textContent =
         setupQrVisible ? t('btnHideSetupQr') : t('btnShowSetupQr');
+      document.querySelectorAll('.setup-role-btn').forEach(btn => {
+        const active = btn.dataset.setupRole === setupQrRole;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = `setup-role-btn px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition-all ${active ? 'bg-teal-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+      });
       wrap.classList.toggle('hidden', !setupQrVisible);
       if (setupQrVisible && configured) {
         const canvas = document.getElementById('setupQrCanvas');
@@ -1781,18 +1912,21 @@
 
     function applySetupPayload(parsed) {
       const replacing = !!(state.sheetUrl && state.sheetUrl !== parsed.url);
+      const roleLine = parsed.role === 'viewer' ? t('setupRoleViewerLine') : t('setupRoleFullLine');
       openConfirm(
         t('setupImportTitle'),
-        replacing ? t('setupImportReplaceBody') : t('setupImportBody'),
+        (replacing ? t('setupImportReplaceBody') : t('setupImportBody')) + ' ' + roleLine,
         () => {
           state.sheetUrl = parsed.url;
           state.sheetSecret = parsed.secret;
+          state.role = parsed.role === 'viewer' ? 'viewer' : 'full';
           saveState();
           document.getElementById('cfgSheetUrl').value = state.sheetUrl;
           document.getElementById('cfgSheetSecret').value = state.sheetSecret;
+          applyRoleUI();
           updateSyncStatusUI();
           updateSetupQrUI();
-          switchTab('settings');
+          switchTab(isViewer() ? 'dashboard' : 'settings');
           showToast(t('toastSetupSaved'));
           pullFromSheet();
         }
@@ -1928,6 +2062,8 @@
 
     // 同步所有待同步紀錄與待刪除；回傳 {confirmed, total}
     async function syncPendingInternal() {
+      if (isViewer()) return { confirmed: 0, total: 0 }; // 觀看模式只拉不推，也不做逾期清除
+      purgeExpiredDeleted();
       const pending = state.records.filter(r => !r.synced && !r.sample);
       const deleteIds = state.pendingDeletes.map(d => d.id);
       const total = pending.length + deleteIds.length;
@@ -1979,9 +2115,10 @@
       try {
         const remote = await fetchSheetRecords();
         mergeRemoteRecords(remote);
+        if (!isViewer()) purgeExpiredDeleted();
         saveState();
         renderAll();
-        showToast(t('toastPulledN').replace('{n}', remote.length));
+        showToast(t('toastPulledN').replace('{n}', remote.filter(r => !isDeletedRec(r)).length));
       } catch (e) {
         showToast(t('toastPullFail'), 'error');
       } finally {
@@ -2045,6 +2182,7 @@
       });
 
       renderPreviewBanner();
+      renderRecycleBin();
       renderCategoryChips();
       renderQuickNotes();
       updateSyncStatusUI();
@@ -2111,8 +2249,31 @@
       `).join('');
     }
 
+    function applyRoleUI() {
+      const viewer = isViewer();
+      const badge = document.getElementById('viewerBadge');
+      if (badge) badge.classList.toggle('hidden', !viewer);
+      document.querySelectorAll('[data-tab="log"]').forEach(btn => btn.classList.toggle('hidden', viewer));
+      const grid = document.getElementById('mobileNavGrid');
+      if (grid) { grid.classList.toggle('grid-cols-3', viewer); grid.classList.toggle('grid-cols-4', !viewer); }
+      ['profileCard', 'recycleCard', 'dataMgmtCard', 'importJsonBtn',
+       'toggleSetupQrBtn', 'copySetupLinkBtn', 'toggleManualSetupBtn', 'setupRoleRow'
+      ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', viewer);
+      });
+      if (viewer) {
+        setupQrVisible = false;
+        const wrap = document.getElementById('setupQrWrap');
+        if (wrap) wrap.classList.add('hidden');
+        const manual = document.getElementById('manualSetupWrap');
+        if (manual) manual.classList.add('hidden');
+      }
+    }
+
     function switchTab(tab) {
       if (!['log', 'dashboard', 'history', 'settings'].includes(tab)) tab = 'log';
+      if (isViewer() && tab === 'log') tab = 'dashboard';
       state.activeTab = tab;
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`tab-${tab}`).classList.remove('hidden');
@@ -2223,11 +2384,11 @@
 
     function renderMiniStats() {
       const today = getDateStr();
-      const todayRecs = state.records.filter(r => r.date === today);
+      const todayRecs = activeRecords().filter(r => r.date === today);
       const intake = todayRecs.filter(r => r.type === 'intake' && !isEventRec(r)).reduce((s, r) => s + (Number(r.intakeMl) || 0), 0);
       const output = todayRecs.filter(r => r.type === 'output').reduce((s, r) => s + (Number(r.outputMl) || 0), 0);
-      const latestBp = sortRecordsDesc(state.records.filter(r => r.type === 'bp'))[0];
-      const latestSpo2 = sortRecordsDesc(state.records.filter(r => r.type === 'spo2'))[0];
+      const latestBp = sortRecordsDesc(activeRecords().filter(r => r.type === 'bp'))[0];
+      const latestSpo2 = sortRecordsDesc(activeRecords().filter(r => r.type === 'spo2'))[0];
 
       document.getElementById('miniIntakeVal').textContent = intake.toLocaleString();
       document.getElementById('miniOutputVal').textContent = output.toLocaleString();
@@ -2241,7 +2402,7 @@
       const dateInput = document.getElementById('dashDate');
       if (!dateInput.value) dateInput.value = getDateStr();
       const targetDate = dateInput.value;
-      const dayRecs = state.records.filter(r => r.date === targetDate);
+      const dayRecs = activeRecords().filter(r => r.date === targetDate);
 
       const inRecs = dayRecs.filter(r => r.type === 'intake' && !isEventRec(r));
       const outRecs = dayRecs.filter(r => r.type === 'output');
@@ -2256,7 +2417,7 @@
 
 
       // 重要記事：最新三筆（不限所選日期）
-      const eventRecs = sortRecordsDesc(state.records.filter(isEventRec)).slice(0, 3);
+      const eventRecs = sortRecordsDesc(activeRecords().filter(isEventRec)).slice(0, 3);
       document.getElementById('dashEventList').innerHTML = eventRecs.length
         ? eventRecs.map(r => `
           <div class="flex items-start gap-2.5 text-sm">
@@ -2285,8 +2446,8 @@
       document.getElementById('kpiBalanceNote').textContent = balance > 0 ? t('balPositive') : balance < 0 ? t('balNegative') : t('balEven');
 
       // 所選日期當天或之前最新一筆；若不是所選日期當天，明確標示。
-      const bpDay = pickLatestAsOf(state.records, 'bp', targetDate);
-      const spo2Day = pickLatestAsOf(state.records, 'spo2', targetDate);
+      const bpDay = pickLatestAsOf(activeRecords(), 'bp', targetDate);
+      const spo2Day = pickLatestAsOf(activeRecords(), 'spo2', targetDate);
       const vitalTimeText = rec => !rec ? '--'
         : `${rec.date !== targetDate ? t('latestNotSelected') + ' · ' : ''}${t('measuredOn')} ${formatMeasuredAt(rec)}`;
       document.getElementById('kpiBPVal').textContent = bpDay ? `${bpDay.sys}/${bpDay.dia}` : '--/--';
@@ -2331,8 +2492,8 @@
       // 7-day I/O bar chart（以所選日期為終點）
       const days = sevenDaysEnding(targetDate);
       const labels7 = days.map(d => d.slice(5));
-      const intake7 = days.map(d => state.records.filter(r => r.date === d && r.type === 'intake' && !isEventRec(r)).reduce((s, r) => s + (Number(r.intakeMl) || 0), 0));
-      const output7 = days.map(d => state.records.filter(r => r.date === d && r.type === 'output').reduce((s, r) => s + (Number(r.outputMl) || 0), 0));
+      const intake7 = days.map(d => activeRecords().filter(r => r.date === d && r.type === 'intake' && !isEventRec(r)).reduce((s, r) => s + (Number(r.intakeMl) || 0), 0));
+      const output7 = days.map(d => activeRecords().filter(r => r.date === d && r.type === 'output').reduce((s, r) => s + (Number(r.outputMl) || 0), 0));
 
       const ioCtx = document.getElementById('ioChart').getContext('2d');
       if (ioChartInst) ioChartInst.destroy();
@@ -2357,7 +2518,7 @@
       });
 
       // Vitals line chart
-      const vitalsRecs = [...state.records]
+      const vitalsRecs = activeRecords()
         .filter(r => (r.type === 'bp' || r.type === 'spo2') && String(r.date || '') <= targetDate)
         .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
         .slice(-14);
@@ -2396,7 +2557,7 @@
       const fType = document.getElementById('filterType').value;
       const fDate = document.getElementById('filterDate').value;
       const query = document.getElementById('filterSearch').value;
-      let list = sortRecordsDesc(state.records);
+      let list = sortRecordsDesc(activeRecords());
       if (fType === 'event') list = list.filter(isEventRec);
       else if (fType === 'intake') list = list.filter(r => r.type === 'intake' && !isEventRec(r));
       else if (fType !== 'all') list = list.filter(r => r.type === fType);
@@ -2485,12 +2646,12 @@
                 ${r.notes ? `<span class="text-slate-700">· ${escapeHtml(r.notes)}</span>` : ''}
               </div>
             </div>
-            <button type="button" data-edit-id="${escapeHtml(r.id || '')}" class="edit-btn w-11 h-11 rounded-xl text-slate-400 hover:text-teal-700 hover:bg-teal-50 flex items-center justify-center shrink-0 transition" aria-label="${escapeHtml(t('ariaEdit'))}">
+            ${isViewer() ? '' : `<button type="button" data-edit-id="${escapeHtml(r.id || '')}" class="edit-btn w-11 h-11 rounded-xl text-slate-400 hover:text-teal-700 hover:bg-teal-50 flex items-center justify-center shrink-0 transition" aria-label="${escapeHtml(t('ariaEdit'))}">
               <i data-lucide="pencil" class="w-4 h-4"></i>
             </button>
             <button type="button" data-del-id="${escapeHtml(r.id || '')}" class="del-btn w-11 h-11 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0 transition" aria-label="${escapeHtml(t('ariaDelete'))}">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
+            </button>`}
           </div>
         `;
       }).join('');
@@ -2501,7 +2662,56 @@
       return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
     }
 
+    function recordSummaryText(r) {
+      if (isEventRec(r)) return `${t('typeEvent')} · ${getCatLabel('event', r.intakeCat.slice(6))}`;
+      if (r.type === 'intake') return `${t('typeIntake')} ${r.intakeMl} g · ${getCatLabel('intake', r.intakeCat)}`;
+      if (r.type === 'output') return `${t('typeOutput')} ${r.outputMl} g · ${getCatLabel('output', r.outputCat)}`;
+      if (r.type === 'bp') return `${t('typeBP')} ${r.sys}/${r.dia} mmHg${r.pulse ? ` · ${t('pulseShort')} ${r.pulse} bpm` : ''}`;
+      if (r.type === 'spo2') return `SpO2 ${r.spo2}%${r.temp ? ` · ${r.temp}°C` : ''}${r.pulse ? ` · ${t('pulseShort')} ${r.pulse} bpm` : ''}`;
+      return r.type || '';
+    }
+    function renderRecycleBin() {
+      const wrap = document.getElementById('recycleList');
+      if (!wrap) return;
+      const list = state.records.filter(isDeletedRec)
+        .sort((a, b) => deletedAtOf(b).localeCompare(deletedAtOf(a)));
+      const badge = document.getElementById('recycleCountBadge');
+      if (badge) {
+        badge.textContent = list.length;
+        badge.classList.toggle('hidden', !list.length);
+      }
+      if (!list.length) {
+        wrap.innerHTML = `<p class="text-sm text-slate-400">${escapeHtml(t('recycleEmpty'))}</p>`;
+        return;
+      }
+      wrap.innerHTML = list.map(r => {
+        const delAt = deletedAtOf(r);
+        const delDate = new Date(delAt);
+        const delText = isNaN(delDate.getTime()) ? delAt
+          : `${getDateStr(delDate).replaceAll('-', '/')} ${getTimeStr(delDate)}`;
+        const notes = stripDeletedMarker(r.notes).trim();
+        return `
+          <div class="rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 flex items-center gap-3">
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-semibold text-slate-800">${escapeHtml(recordSummaryText(r))}</div>
+              <div class="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2">
+                <span class="tabular-nums">${escapeHtml((r.date || '').replaceAll('-', '/'))} ${escapeHtml(r.time || '')}</span>
+                ${r.caregiver ? `<span>· ${escapeHtml(r.caregiver)}</span>` : ''}
+                <span class="text-rose-600">${escapeHtml(t('recycleDeletedAt'))} ${escapeHtml(delText)}</span>
+              </div>
+              ${notes ? `<div class="text-xs text-slate-600 mt-0.5 break-words">${escapeHtml(notes)}</div>` : ''}
+            </div>
+            <div class="flex flex-col sm:flex-row gap-1.5 shrink-0">
+              <button type="button" class="restore-btn px-3 py-2 min-h-[40px] rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition" data-restore-id="${escapeHtml(r.id)}">${escapeHtml(t('btnRestore'))}</button>
+              <button type="button" class="purge-btn px-3 py-2 min-h-[40px] rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition" data-purge-id="${escapeHtml(r.id)}">${escapeHtml(t('btnPurge'))}</button>
+            </div>
+          </div>`;
+      }).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
     function renderAll() {
+      applyRoleUI();
       document.getElementById('sampleBanner').classList.toggle('hidden', !state.sampleMode);
       applyLanguage();
       updateEditUI();
@@ -2509,6 +2719,7 @@
       switchType(state.activeType);
       if (state.activeTab === 'dashboard') renderDashboard();
       if (state.activeTab === 'history') renderHistory();
+      renderRecycleBin();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -2625,8 +2836,9 @@
       updateSpo2Feedback();
     }
     function startEdit(id) {
+      if (isViewer()) return;
       const rec = state.records.find(r => r.id === id);
-      if (!rec) return;
+      if (!rec || isDeletedRec(rec)) return;
       editingId = id;
       switchTab('log');
       switchType(isEventRec(rec) ? 'event' : rec.type);
@@ -2672,6 +2884,27 @@
     // =====================================================
     // Event Wiring
     // =====================================================
+    // 有連接試算表就立刻同步並依確認結果提示；本機模式直接提示完成。
+    async function trySyncWithToast(okKey, pendingKey) {
+      if (!(state.sheetUrl && state.sheetSecret && !state.sampleMode)) {
+        showToast(t(okKey));
+        return;
+      }
+      if (syncBusy) { showToast(t(pendingKey), 'warn'); return; }
+      setSyncBusy(true);
+      try {
+        const result = await syncPendingInternal();
+        renderAll();
+        updateSyncStatusUI();
+        showToast(result.confirmed >= result.total ? t(okKey) : t(pendingKey),
+          result.confirmed >= result.total ? 'ok' : 'warn');
+      } catch (err) {
+        showToast(t(pendingKey), 'warn');
+      } finally {
+        setSyncBusy(false);
+      }
+    }
+
     function init() {
       loadState();
       document.getElementById('inputDate').value = getDateStr();
@@ -2731,7 +2964,7 @@
       });
 
       // Delegated category chips & quick notes
-      document.addEventListener('click', e => {
+      document.addEventListener('click', async e => {
         const chip = e.target.closest('.cat-chip');
         if (chip) {
           if (chip.dataset.catType === 'intake') state.intakeCat = chip.dataset.cat;
@@ -2752,38 +2985,53 @@
           return;
         }
         const del = e.target.closest('.del-btn');
-        if (del) {
+        if (del && !isViewer()) {
           const id = del.dataset.delId;
           openConfirm(t('delTitle'), t('delBody'), async () => {
             const target = state.records.find(r => r.id === id);
-            state.records = state.records.filter(r => r.id !== id);
+            if (!target) return;
             if (editingId === id) cancelEdit();
+            if (target.sample) {
+              // 範例紀錄不進回收區，直接本機移除。
+              state.records = state.records.filter(r => r.id !== id);
+              saveState(); renderAll(); updateSyncStatusUI();
+              showToast(t('toastDeleted'));
+              return;
+            }
+            // 軟刪除：加標記保留紀錄，以一般編輯同步；30 天內可還原。
+            const nowIso = new Date().toISOString();
+            target.notes = markDeletedNotes(target.notes, nowIso);
+            target.updatedAt = nowIso;
+            target.synced = false;
+            saveState(); renderAll(); updateSyncStatusUI();
+            await trySyncWithToast('toastDeleted', 'toastDeletePending');
+          });
+          return;
+        }
+        const restoreBtn = e.target.closest('.restore-btn');
+        if (restoreBtn && !isViewer()) {
+          const target = state.records.find(r => r.id === restoreBtn.dataset.restoreId);
+          if (!target) return;
+          target.notes = stripDeletedMarker(target.notes);
+          target.updatedAt = new Date().toISOString();
+          target.synced = false;
+          saveState(); renderAll(); updateSyncStatusUI();
+          await trySyncWithToast('toastRestored', 'toastRestorePending');
+          return;
+        }
+        const purgeBtn = e.target.closest('.purge-btn');
+        if (purgeBtn && !isViewer()) {
+          const id = purgeBtn.dataset.purgeId;
+          openConfirm(t('purgeTitle'), t('purgeBody'), async () => {
+            const target = state.records.find(r => r.id === id);
+            state.records = state.records.filter(r => r.id !== id);
             if (target && !target.sample && !state.pendingDeletes.some(d => d.id === id)) {
               state.pendingDeletes.push({ id, deletedAt: new Date().toISOString() });
             }
-            saveState();
-            renderMiniStats();
-            renderHistory();
-            updateSyncStatusUI();
-            if (target && target.sample) {
-              showToast(t('toastDeleted'));
-            } else if (state.sheetUrl && state.sheetSecret && !state.sampleMode && !syncBusy) {
-              setSyncBusy(true);
-              try {
-                const result = await syncPendingInternal();
-                renderHistory();
-                updateSyncStatusUI();
-                showToast(result.confirmed >= result.total ? t('toastDeleted') : t('toastDeletePending'),
-                  result.confirmed >= result.total ? 'ok' : 'warn');
-              } catch (err) {
-                showToast(t('toastDeletePending'), 'warn');
-              } finally {
-                setSyncBusy(false);
-              }
-            } else {
-              showToast(t('toastDeletePending'), 'warn');
-            }
+            saveState(); renderAll(); updateSyncStatusUI();
+            await trySyncWithToast('toastPurged', 'toastPurgePending');
           });
+          return;
         }
       });
 
@@ -2795,6 +3043,7 @@
       document.getElementById('cancelEditBtn').addEventListener('click', cancelEdit);
       document.getElementById('careForm').addEventListener('submit', async e => {
         e.preventDefault();
+        if (isViewer()) return;
         if (syncBusy) return;
         const date = document.getElementById('inputDate').value || getDateStr();
         const time = document.getElementById('inputTime').value || getTimeStr();
@@ -2911,6 +3160,7 @@
 
       // Settings actions
       document.getElementById('saveProfileBtn').addEventListener('click', () => {
+        if (isViewer()) return;
         state.elderName = document.getElementById('cfgElderName').value.trim() || '黃阿嬤';
         state.caregiver = document.getElementById('cfgCaregiver').value.trim();
         document.getElementById('inputCaregiver').value = state.caregiver;
@@ -2928,7 +3178,9 @@
         }
         state.sheetUrl = url;
         state.sheetSecret = secret;
+        state.role = 'full'; // 手動設定一律完整版
         saveState();
+        applyRoleUI();
         updateSyncStatusUI();
         updateSetupQrUI();
         showToast(t('toastUrlSaved'));
@@ -2977,6 +3229,12 @@
       document.getElementById('scanSetupQrBtn').addEventListener('click', startScanner);
       document.getElementById('scannerCloseBtn').addEventListener('click', stopScanner);
       window.addEventListener('pagehide', stopScanner);
+      document.querySelectorAll('.setup-role-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setupQrRole = btn.dataset.setupRole === 'viewer' ? 'viewer' : 'full';
+          updateSetupQrUI();
+        });
+      });
       document.getElementById('toggleSetupQrBtn').addEventListener('click', () => {
         if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
         if (!state.sheetSecret) { showToast(t('toastNoSecret'), 'warn'); return; }
@@ -2986,7 +3244,7 @@
       document.getElementById('copySetupLinkBtn').addEventListener('click', () => {
         if (!state.sheetUrl) { showToast(t('toastNoUrl'), 'warn'); return; }
         if (!state.sheetSecret) { showToast(t('toastNoSecret'), 'warn'); return; }
-        copyText(buildSetupLink(), t('toastSetupLinkCopied'));
+        copyText(buildSetupLink(setupQrRole), t('toastSetupLinkCopied'));
       });
 
 
@@ -3093,6 +3351,7 @@
 
       document.getElementById('exportJsonBtn').addEventListener('click', exportJsonBackup);
       document.getElementById('importJsonBtn').addEventListener('click', () => {
+        if (isViewer()) return;
         document.getElementById('importJsonFile').click();
       });
       document.getElementById('importJsonFile').addEventListener('change', e => {
@@ -3102,6 +3361,7 @@
       });
 
       document.getElementById('loadSampleBtn').addEventListener('click', () => {
+        if (isViewer()) return;
         openConfirm(t('sampleLoadTitle'), t('sampleLoadBody'), () => {
           cancelEdit();
           state.records = buildSampleRecords();
@@ -3113,6 +3373,7 @@
       });
 
       document.getElementById('clearAllBtn').addEventListener('click', () => {
+        if (isViewer()) return;
         openConfirm(t('clearAllTitle'), t('clearAllBody'), () => {
           cancelEdit();
           state.records = [];
