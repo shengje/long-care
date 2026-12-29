@@ -602,7 +602,7 @@
       </div>
 
       <!-- JSON Backup -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-100 card-shadow flex flex-wrap items-center justify-between gap-3">
+      <div id="backupCard" class="bg-white rounded-3xl p-5 border border-slate-100 card-shadow flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-bold text-slate-800" data-i18n="backupTitle">JSON 備份 / 還原</h3>
           <p class="text-xs text-slate-500" data-i18n="backupDesc">備份包含紀錄、基本資料與待刪除清單，不含試算表網址與密鑰。</p>
@@ -627,7 +627,7 @@
       </div>
     </section>
     <footer class="pt-2 pb-1 text-center text-xs text-slate-400">
-      <span data-i18n="appTitle">長輩照護紀錄</span> · v<span id="appVersion">1.2.0</span> (<span id="appVersionDate">2026-12-25</span>)
+      <span data-i18n="appTitle">長輩照護紀錄</span> · v<span id="appVersion">1.2.1</span> (<span id="appVersionDate">2026-12-29</span>)
     </footer>
   </main>
 
@@ -1463,9 +1463,10 @@
     // v1.0.1 (2026-12-20)：修正數量個位數無法儲存（step 限制）、儲存無反應、同步逾時保護
     // v1.1.0 (2026-12-21)：重要記事（獨立按鈕選類別填內容，總覽最新三筆；後端不改，借用攝入欄位存放）
     // v1.2.0 (2026-12-25)：軟刪除回收區（刪除改為備註標記，30 天內可還原、逾期自動永久刪除）＋前端觀看模式（觀看版設定 QR，介面唯讀；後端不改）
+    // v1.2.1 (2026-12-29)：觀看模式隱藏匯出 CSV 與匯出備份（介面層，後端不改）
     // =====================================================
-    const APP_VERSION = '1.2.0';
-    const APP_VERSION_DATE = '2026-12-25';
+    const APP_VERSION = '1.2.1';
+    const APP_VERSION_DATE = '2026-12-29';
 
     let state = {
       schemaVersion: SCHEMA_VERSION,
@@ -2256,7 +2257,7 @@
       document.querySelectorAll('[data-tab="log"]').forEach(btn => btn.classList.toggle('hidden', viewer));
       const grid = document.getElementById('mobileNavGrid');
       if (grid) { grid.classList.toggle('grid-cols-3', viewer); grid.classList.toggle('grid-cols-4', !viewer); }
-      ['profileCard', 'recycleCard', 'dataMgmtCard', 'importJsonBtn',
+      ['profileCard', 'recycleCard', 'dataMgmtCard', 'importJsonBtn', 'exportCsvBtn', 'exportJsonBtn', 'backupCard',
        'toggleSetupQrBtn', 'copySetupLinkBtn', 'toggleManualSetupBtn', 'setupRoleRow'
       ].forEach(id => {
         const el = document.getElementById(id);
@@ -2744,6 +2745,7 @@
       URL.revokeObjectURL(url);
     }
     function exportCsv() {
+      if (isViewer()) return; // 觀看模式不匯出
       // 匯出目前篩選（類型 + 日期 + 搜尋）結果；範例紀錄永遠不匯出（batch2 行為）。
       const exportList = getFilteredHistory().filter(r => !r.sample);
       const headers = ['ID','Date','Time','Type','Intake_g','Intake_Category','Output_g','Output_Category','BP_Sys','BP_Dia','Pulse','SpO2','Temp','Caregiver','Notes','Language','UpdatedAt'];
@@ -2761,6 +2763,7 @@
     }
 
     function exportJsonBackup() {
+      if (isViewer()) return; // 觀看模式不匯出備份
       const backup = {
         app: 'eldercare-log',
         schemaVersion: SCHEMA_VERSION,
