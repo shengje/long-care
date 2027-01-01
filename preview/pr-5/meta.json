@@ -1,0 +1,10 @@
+{
+  "slug": "pr-5",
+  "branch": "feat/spo2-chart",
+  "label": "PR #5 (feat/spo2-chart)",
+  "commit": "19879ed9dd0d91ae94b5d16e43bbc4d7520c3718",
+  "shortSha": "19879ed",
+  "prUrl": "https://github.com/shengje/long-care/pull/5",
+  "prTitle": "[feat] v1.3.0 總覽血氧獨立趨勢圖",
+  "builtAt": "2027-01-01T07:43:18.028Z"
+}
