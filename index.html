@@ -444,11 +444,22 @@
         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 card-shadow">
           <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
             <i data-lucide="trending-up" class="w-4 h-4 text-rose-600"></i>
-            <span data-i18n="chartVitalsTitle">血壓與血氧趨勢</span>
+            <span data-i18n="chartVitalsTitle">血壓趨勢</span>
           </h3>
           <div class="relative h-64 w-full">
-            <canvas id="vitalsChart" role="img" data-i18n-aria="chartVitalsAria" aria-label="血壓與血氧趨勢圖表"></canvas>
+            <canvas id="vitalsChart" role="img" data-i18n-aria="chartVitalsAria" aria-label="血壓趨勢圖表"></canvas>
             <div id="vitalsChartFallback" class="hidden absolute inset-0 flex items-center justify-center text-center text-sm text-slate-500 px-4" data-i18n="chartUnavailable">圖表載入失敗，數值總覽仍可使用。</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 card-shadow">
+          <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+            <i data-lucide="wind" class="w-4 h-4 text-sky-600"></i>
+            <span data-i18n="chartSpo2Title">血氧趨勢</span>
+          </h3>
+          <div class="relative h-64 w-full">
+            <canvas id="spo2Chart" role="img" data-i18n-aria="chartSpo2Aria" aria-label="血氧趨勢圖表"></canvas>
+            <div id="spo2ChartFallback" class="hidden absolute inset-0 flex items-center justify-center text-center text-sm text-slate-500 px-4" data-i18n="chartUnavailable">圖表載入失敗，數值總覽仍可使用。</div>
           </div>
         </div>
       </div>
@@ -755,7 +766,8 @@
         balNegative: '排出大於攝入',
         balEven: '收支平衡',
         chartIOTitle: '近 7 日攝入 / 排出對照 (g)',
-        chartVitalsTitle: '血壓與血氧趨勢',
+        chartVitalsTitle: '血壓趨勢',
+        chartSpo2Title: '血氧趨勢',
         histTitle: '歷史紀錄明細',
         btnExportCsv: '匯出 CSV（目前篩選）',
         filterAll: '全部類型',
@@ -906,7 +918,8 @@
         showingN: '顯示 {shown} / {total} 筆記錄',
         chartUnavailable: '圖表載入失敗，數值總覽仍可使用。',
         chartIoAria: '近 7 日攝入與排出圖表',
-        chartVitalsAria: '血壓與血氧趨勢圖表',
+        chartVitalsAria: '血壓趨勢圖表',
+        chartSpo2Aria: '血氧趨勢圖表',
         ariaMainNav: '主要導覽',
         ariaSyncSettings: '同步狀態，開啟設定',
         toastCsvExported: '已匯出 {n} 筆紀錄（目前篩選）',
@@ -987,7 +1000,8 @@
         balNegative: 'Output > Intake',
         balEven: 'Balanced',
         chartIOTitle: '7-Day Intake vs Output (g)',
-        chartVitalsTitle: 'Blood Pressure & SpO2 Trend',
+        chartVitalsTitle: 'Blood Pressure Trend',
+        chartSpo2Title: 'SpO2 Trend',
         histTitle: 'Record History',
         btnExportCsv: 'Export CSV (current filter)',
         filterAll: 'All Types',
@@ -1131,7 +1145,8 @@
         showingN: 'Showing {shown} of {total} records',
         chartUnavailable: 'Chart failed to load; the numeric summary above still works.',
         chartIoAria: '7-day intake and output chart',
-        chartVitalsAria: 'Blood pressure and SpO2 trend chart',
+        chartVitalsAria: 'Blood pressure trend chart',
+        chartSpo2Aria: 'SpO2 trend chart',
         ariaMainNav: 'Main navigation',
         ariaSyncSettings: 'Sync status, open settings',
         toastCsvExported: 'Exported {n} records (current filter)',
@@ -1212,7 +1227,8 @@
         balNegative: 'Keluar > Masuk',
         balEven: 'Seimbang',
         chartIOTitle: 'Perbandingan 7 Hari (g)',
-        chartVitalsTitle: 'Tren Tensi & Oksigen',
+        chartVitalsTitle: 'Tren Tensi',
+        chartSpo2Title: 'Tren Oksigen',
         histTitle: 'Riwayat Catatan',
         btnExportCsv: 'Unduh CSV (filter saat ini)',
         filterAll: 'Semua Jenis',
@@ -1349,7 +1365,8 @@
         showingN: 'Menampilkan {shown} dari {total} catatan',
         chartUnavailable: 'Grafik gagal dimuat; ringkasan angka di atas tetap bisa digunakan.',
         chartIoAria: 'Grafik cairan masuk dan keluar 7 hari',
-        chartVitalsAria: 'Grafik tren tensi dan oksigen',
+        chartVitalsAria: 'Grafik tren tensi',
+        chartSpo2Aria: 'Grafik tren oksigen',
         ariaMainNav: 'Navigasi utama',
         ariaSyncSettings: 'Status sinkronisasi, buka pengaturan',
         toastCsvExported: 'Berhasil mengunduh {n} catatan (filter saat ini)',
@@ -1465,8 +1482,8 @@
     // v1.2.0 (2026-12-25)：軟刪除回收區（刪除改為備註標記，30 天內可還原、逾期自動永久刪除）＋前端觀看模式（觀看版設定 QR，介面唯讀；後端不改）
     // v1.2.1 (2026-12-29)：觀看模式隱藏匯出 CSV 與匯出備份（介面層，後端不改）
     // =====================================================
-    const APP_VERSION = '1.2.1';
-    const APP_VERSION_DATE = '2026-12-29';
+    const APP_VERSION = '1.3.0';
+    const APP_VERSION_DATE = '2027-01-01';
 
     let state = {
       schemaVersion: SCHEMA_VERSION,
@@ -1495,6 +1512,7 @@
     let historyShowLimit = HISTORY_PAGE_SIZE;
     let ioChartInst = null;
     let vitalsChartInst = null;
+    let spo2ChartInst = null;
     let modalCallback = null;
 
     function pad(n) { return String(n).padStart(2, '0'); }
@@ -2477,6 +2495,7 @@
       } catch (e) {
         document.getElementById('ioChartFallback').classList.remove('hidden');
         document.getElementById('vitalsChartFallback').classList.remove('hidden');
+        document.getElementById('spo2ChartFallback').classList.remove('hidden');
       }
     }
 
@@ -2486,10 +2505,12 @@
       if (typeof Chart === 'undefined') {
         document.getElementById('ioChartFallback').classList.remove('hidden');
         document.getElementById('vitalsChartFallback').classList.remove('hidden');
+        document.getElementById('spo2ChartFallback').classList.remove('hidden');
         return;
       }
       document.getElementById('ioChartFallback').classList.add('hidden');
       document.getElementById('vitalsChartFallback').classList.add('hidden');
+      document.getElementById('spo2ChartFallback').classList.add('hidden');
       // 7-day I/O bar chart（以所選日期為終點）
       const days = sevenDaysEnding(targetDate);
       const labels7 = days.map(d => d.slice(5));
@@ -2518,16 +2539,20 @@
         }
       });
 
-      // Vitals line chart
-      const vitalsRecs = activeRecords()
-        .filter(r => (r.type === 'bp' || r.type === 'spo2') && String(r.date || '') <= targetDate)
-        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+      // 血壓與血氧各自一張圖、各自取最近 14 筆：共用 Y 軸時血氧（95–98%）在 60–150 尺度上幾乎是直線，看不出趨勢。
+      const byDateTime = (a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
+      const bpRecs = activeRecords()
+        .filter(r => r.type === 'bp' && String(r.date || '') <= targetDate)
+        .sort(byDateTime)
+        .slice(-14);
+      const spo2Recs = activeRecords()
+        .filter(r => r.type === 'spo2' && String(r.date || '') <= targetDate)
+        .sort(byDateTime)
         .slice(-14);
 
-      const vLabels = vitalsRecs.map(r => `${r.date.slice(5)} ${r.time}`);
-      const sysData = vitalsRecs.map(r => r.type === 'bp' ? Number(r.sys) : null);
-      const diaData = vitalsRecs.map(r => r.type === 'bp' ? Number(r.dia) : null);
-      const spo2Data = vitalsRecs.map(r => r.type === 'spo2' ? Number(r.spo2) : null);
+      const vLabels = bpRecs.map(r => `${r.date.slice(5)} ${r.time}`);
+      const sysData = bpRecs.map(r => Number(r.sys));
+      const diaData = bpRecs.map(r => Number(r.dia));
 
       const vCtx = document.getElementById('vitalsChart').getContext('2d');
       if (vitalsChartInst) vitalsChartInst.destroy();
@@ -2537,8 +2562,7 @@
           labels: vLabels,
           datasets: [
             { label: `${t('sysShort')} (mmHg)`, data: sysData, borderColor: '#e11d48', backgroundColor: '#e11d48', spanGaps: true, tension: 0.3, pointRadius: 4 },
-            { label: `${t('diaShort')} (mmHg)`, data: diaData, borderColor: '#fb7185', backgroundColor: '#fb7185', borderDash: [4, 4], spanGaps: true, tension: 0.3, pointRadius: 3 },
-            { label: 'SpO2 (%)', data: spo2Data, borderColor: '#0284c7', backgroundColor: '#0284c7', spanGaps: true, tension: 0.3, pointRadius: 4 }
+            { label: `${t('diaShort')} (mmHg)`, data: diaData, borderColor: '#fb7185', backgroundColor: '#fb7185', borderDash: [4, 4], spanGaps: true, tension: 0.3, pointRadius: 3 }
           ]
         },
         options: {
@@ -2547,6 +2571,28 @@
           plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
           scales: {
             y: { suggestedMin: 60, suggestedMax: 150, grid: { color: '#f1f5f9' } },
+            x: { ticks: { maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } }
+          }
+        }
+      });
+
+      // 血氧圖：Y 軸 90–100% 才看得出變化；低於 90 的紀錄會讓軸自動往下擴（suggestedMin），不切掉資料。
+      const sCtx = document.getElementById('spo2Chart').getContext('2d');
+      if (spo2ChartInst) spo2ChartInst.destroy();
+      spo2ChartInst = new Chart(sCtx, {
+        type: 'line',
+        data: {
+          labels: spo2Recs.map(r => `${r.date.slice(5)} ${r.time}`),
+          datasets: [
+            { label: 'SpO2 (%)', data: spo2Recs.map(r => Number(r.spo2)), borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.12)', fill: true, tension: 0.3, pointRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            y: { suggestedMin: 90, suggestedMax: 100, ticks: { stepSize: 2, callback: v => v + '%' }, grid: { color: '#f1f5f9' } },
             x: { ticks: { maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } }
           }
         }
